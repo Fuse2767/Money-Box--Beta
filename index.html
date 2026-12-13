@@ -1,0 +1,3191 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>กระเป๋าออมเงิน (PocketMoney 4-กระเป๋า)</title>
+    <!-- ฟอนต์ภาษาไทย Prompt และ Sarabun -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Sarabun', 'sans-serif'],
+                        body: ['Sarabun', 'Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: '#FDFBF7',
+                        mint: { DEFAULT: '#10B981', light: '#ECFDF5', border: '#A7F3D0' },
+                        peach: { DEFAULT: '#F97316', light: '#FFF7ED', border: '#FED7AA' },
+                        butter: { DEFAULT: '#EAB308', light: '#FEFCE8', border: '#FEF08A' },
+                        lavender: { DEFAULT: '#EC4899', light: '#FDF2F8', border: '#FBCFE8' },
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 28px -6px rgba(120, 113, 108, 0.08)',
+                        'float': '0 14px 32px -4px rgba(16, 185, 129, 0.32)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FDFBF7;
+            color: #292524;
+            font-family: 'Prompt', 'Sarabun', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+        .font-sarabun {
+            font-family: 'Sarabun', 'Prompt', sans-serif;
+        }
+        .card-pastel {
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+        }
+        .card-pastel:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 32px -6px rgba(120, 113, 108, 0.12);
+        }
+        .progress-smooth {
+            transition: width 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .animate-float-slow {
+            animation: floatSlow 2.8s infinite ease-in-out;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FDFBF7;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #E7E5E4;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #D6D3D1;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            height: 8px;
+            border-radius: 999px;
+            background: #E7E5E4;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #10B981;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+            border: 2px solid #FFFFFF;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-28">
+
+    <!-- แจ้งเตือนแบบ Toast (ไม่ใช้ alert/confirm) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- แบนเนอร์ป้องกัน Runtime Error ระดับ Global -->
+    <div id="global-error-banner" class="hidden bg-rose-50 border-b border-rose-200 text-rose-800 px-4 py-2.5 text-xs">
+        <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+            <span id="global-error-text">ตรวจพบข้อผิดพลาดชั่วคราว ระบบได้ป้องกันไม่ให้แอปหยุดทำงานแล้ว</span>
+            <button type="button" onclick="document.getElementById('global-error-banner').classList.add('hidden')" class="px-2 py-0.5 rounded-lg bg-rose-100 hover:bg-rose-200 font-semibold">ปิด</button>
+        </div>
+    </div>
+
+    <!-- Header Bar -->
+    <header class="sticky top-0 z-30 bg-[#FDFBF7]/90 backdrop-blur-md border-b border-stone-200/80">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 via-teal-400 to-cyan-500 flex items-center justify-center text-white text-2xl shadow-sm animate-float-slow shrink-0">
+                    🐷
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="text-lg sm:text-xl font-bold text-stone-800 tracking-tight">กระเป๋าออมเงิน</h1>
+                        <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">4 กระเป๋า 20/40/30/10</span>
+                    </div>
+                    <p id="encouragement-text" class="text-xs text-stone-500 truncate font-sarabun">ค่อยๆ เก็บทีละนิด พิชิตเป้าหมายไปด้วยกันนะ ✨</p>
+                </div>
+            </div>
+
+            <!-- ตัวสลับเดือน & ปุ่มควบคุมหลัก -->
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center bg-white border border-stone-200 rounded-2xl p-1 shadow-2xs">
+                    <button type="button" onclick="shiftSelectedMonth(-1)" title="เดือนก่อนหน้า" class="w-7 h-7 rounded-xl hover:bg-stone-100 text-stone-600 text-xs font-bold flex items-center justify-center transition">◀</button>
+                    <input type="month" id="selected-month-input" onchange="handleMonthChange(this.value)" class="bg-transparent text-stone-800 font-semibold text-xs sm:text-sm px-2 focus:outline-none">
+                    <button type="button" onclick="shiftSelectedMonth(1)" title="เดือนถัดไป" class="w-7 h-7 rounded-xl hover:bg-stone-100 text-stone-600 text-xs font-bold flex items-center justify-center transition">▶</button>
+                </div>
+
+                <button type="button" onclick="openSheetsModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-white border border-stone-200 hover:border-teal-300 hover:bg-teal-50/60 text-stone-700 text-xs sm:text-sm font-medium shadow-2xs transition active:scale-95">
+                    <span id="sheets-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                    <span>Google Sheets</span>
+                </button>
+                <button type="button" onclick="openSplitModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-white border border-stone-200 hover:border-emerald-300 hover:bg-emerald-50/50 text-stone-700 text-xs sm:text-sm font-medium shadow-2xs transition active:scale-95">
+                    <span>⚙️</span>
+                    <span>สัดส่วน %</span>
+                </button>
+                <button type="button" onclick="exportCSV()" title="ส่งออก CSV ของเดือนนี้" class="p-2.5 rounded-2xl bg-white border border-stone-200 hover:bg-stone-50 text-stone-600 text-sm shadow-2xs transition active:scale-95">
+                    📥
+                </button>
+                <button type="button" onclick="openResetModal()" title="รีเซ็ตข้อมูลเริ่มต้น" class="p-2.5 rounded-2xl bg-white border border-stone-200 hover:bg-rose-50 hover:text-rose-600 text-stone-600 text-sm shadow-2xs transition active:scale-95">
+                    🔄
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
+
+        <!-- 1. แบนเนอร์รับเงินเดือนประจำเดือน (แสดงเด่นเมื่อ salaryReceived === false) -->
+        <section id="receive-salary-banner" class="hidden bg-gradient-to-r from-emerald-50 via-teal-50 to-amber-50 rounded-3xl p-5 sm:p-6 shadow-soft border-2 border-emerald-200/90">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">
+                        <span>🗓️ เดือนใหม่พร้อมเริ่มต้นแบบคลีน</span>
+                        <span>•</span>
+                        <span id="banner-month-name">มกราคม 2570</span>
+                    </div>
+                    <h2 class="text-lg sm:text-xl font-bold text-stone-800">เดือนนี้ยังไม่ได้รับเงินเดือนเข้ากระเป๋า</h2>
+                    <p class="text-xs sm:text-sm text-stone-600 font-sarabun">
+                        กระเป๋าใช้จ่าย 3 ใบ (40% / 30% / 10%) รีเซ็ตเริ่มต้นที่ <strong>฿0</strong> โดยไม่นำยอดติดลบเดือนเก่ามาหักอัตโนมัติ — ระบุยอดเงินเดือนแล้วกดปุ่มเพื่อแจกจ่ายเข้า 4 กระเป๋าได้เลย
+                    </p>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0 bg-white/90 p-3 rounded-2xl border border-emerald-100 shadow-2xs">
+                    <div class="flex items-center gap-2 px-2">
+                        <label for="banner-salary-input" class="text-xs text-stone-500 whitespace-nowrap">เงินเดือน (฿):</label>
+                        <input type="number" id="banner-salary-input" min="0" step="100" value="19500" oninput="updateReceiveSalaryButtonLabel()" class="w-28 sm:w-32 text-base font-bold text-stone-800 bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-emerald-400">
+                    </div>
+                    <button type="button" id="btn-receive-salary" onclick="handleReceiveSalaryFromBanner()" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-semibold text-xs sm:text-sm shadow-md transition transform hover:scale-[1.02] active:scale-95 whitespace-nowrap">
+                        💰 รับเงินเดือนเข้ากระเป๋า (19,500 ฿)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. การ์ดจัดการยอดติดลบจากเดือนก่อน (Deficit Resolution) -->
+        <section id="deficit-resolution-card" class="hidden bg-rose-50/90 rounded-3xl p-5 sm:p-6 shadow-soft border border-rose-200">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="space-y-1.5">
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-semibold">
+                        <span>⚠️ พบยอดใช้จ่ายเกินงบจากเดือนก่อน</span>
+                        <span id="deficit-prev-month-label"></span>
+                    </div>
+                    <h3 class="text-base sm:text-lg font-bold text-stone-800">
+                        เดือนก่อนมียอดใช้จ่ายเกินงบรวม <span id="deficit-total-amount" class="text-rose-600">฿0</span> (<span id="deficit-breakdown-text" class="text-xs font-normal text-stone-600"></span>)
+                    </h3>
+                    <p class="text-xs sm:text-sm text-stone-600 font-sarabun">
+                        คุณต้องการจัดการยอดติดลบของเดือนก่อนอย่างไร? (งบเดือนใหม่จะไม่ถูกหักอัตโนมัติจนกว่าคุณจะเลือก)
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button type="button" onclick="resolvePreviousDeficit('fresh_start')" class="px-4 py-2.5 rounded-2xl bg-white hover:bg-stone-50 text-stone-700 border border-stone-200 text-xs font-semibold shadow-2xs transition active:scale-95">
+                        🌱 ตัวเลือก A: เริ่มใหม่แบบคลีน (ไม่หัก)
+                    </button>
+                    <button type="button" onclick="resolvePreviousDeficit('cover_from_lifestyle')" class="px-4 py-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-semibold shadow-2xs transition active:scale-95">
+                        🎁 ตัวเลือก B1: หักโปะจากรางวัลชีวิต (10%)
+                    </button>
+                    <button type="button" onclick="resolvePreviousDeficit('cover_from_savings')" class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-2xs transition active:scale-95">
+                        🐷 ตัวเลือก B2: หักโปะจากเงินออมสะสม
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. แถบสถานะการซิงก์ Google Sheets -->
+        <section class="bg-white rounded-3xl px-4 sm:px-6 py-3 shadow-soft border border-stone-100 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center text-lg shrink-0">☁️</div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs sm:text-sm font-semibold text-stone-800">ซิงก์ Google Sheets:</span>
+                        <span id="sheets-inline-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700">synced</span>
+                        <span id="sheets-queue-pill" class="hidden px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700">คิว 0</span>
+                    </div>
+                    <p id="sheets-inline-sub" class="text-[11px] text-stone-400 truncate mt-0.5">Sheet ID: 1kqM9ZDyX6umwdU5wgsG-OgBiaWAZa8NN8hRaghOX_K4</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="testSheetsConnection()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition active:scale-95">
+                    📡 ทดสอบส่งข้อมูล
+                </button>
+                <button type="button" onclick="syncFullSnapshotToSheets('manual_sync')" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 transition active:scale-95">
+                    ☁️ ซิงก์ทันที
+                </button>
+                <button type="button" onclick="openSheetsModal()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 transition active:scale-95">
+                    ตั้งค่า & Code.gs
+                </button>
+            </div>
+        </section>
+
+        <!-- 4. ส่วนบน: ภาพรวมรายรับประจำเดือน + งบใช้ได้ต่อวัน (Safe-to-Spend) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- การ์ดเงินเดือนและสัดส่วน 4 กระเป๋าของเดือนที่เลือก -->
+            <div class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 shadow-soft border border-stone-100 flex flex-col justify-between">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap mb-2">
+                            <span class="inline-flex items-center gap-1.5 text-xs font-medium text-stone-700 bg-stone-100 px-3 py-1 rounded-full">
+                                📅 ประจำเดือน <span id="current-month-label" class="text-stone-900 font-bold"></span>
+                            </span>
+                            <span id="salary-status-pill" class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">
+                                ✅ รับเงินเดือนแล้ว
+                            </span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-stone-500 font-sarabun">รายรับเงินเดือน + รายรับเสริมในเดือนนี้</p>
+                        <div class="flex items-baseline gap-2 mt-0.5 flex-wrap">
+                            <h2 id="total-income-display" class="text-3xl sm:text-4xl font-bold text-stone-800">฿19,500</h2>
+                            <span id="extra-income-badge" class="hidden text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700"></span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="openSplitModal()" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-3.5 py-2 rounded-2xl transition">
+                            ✏️ แก้ไขเงินเดือน / %
+                        </button>
+                        <button type="button" onclick="openTransactionModal('income', 'daily')" class="text-xs font-semibold text-sky-700 hover:text-sky-800 bg-sky-50 hover:bg-sky-100 px-3.5 py-2 rounded-2xl transition">
+                            + รายรับเสริม
+                        </button>
+                    </div>
+                </div>
+
+                <!-- แถบสัดส่วน 4 กระเป๋า -->
+                <div class="mt-5">
+                    <div class="flex justify-between text-xs text-stone-500 mb-1.5 gap-2 flex-wrap">
+                        <span>สูตรแบ่งเงินเดือนนี้ (<span id="ratio-text">20 / 40 / 30 / 10</span>)</span>
+                        <span>คงเหลือรวมประจำเดือน: <strong id="total-remaining-display" class="text-stone-800">฿0</strong></span>
+                    </div>
+                    <div class="w-full h-3.5 rounded-full overflow-hidden flex bg-stone-100 p-0.5 gap-0.5">
+                        <div id="bar-savings" class="h-full bg-emerald-400 rounded-l-full transition-all duration-500" style="width: 20%"></div>
+                        <div id="bar-daily" class="h-full bg-orange-400 transition-all duration-500" style="width: 40%"></div>
+                        <div id="bar-fixed" class="h-full bg-amber-400 transition-all duration-500" style="width: 30%"></div>
+                        <div id="bar-lifestyle" class="h-full bg-pink-400 rounded-r-full transition-all duration-500" style="width: 10%"></div>
+                    </div>
+                    <div class="flex flex-wrap gap-x-4 gap-y-1 mt-2.5 text-[11px] text-stone-500">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>ออม <span id="legend-savings">20%</span></span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-orange-400"></span>รายวัน <span id="legend-daily">40%</span></span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>ภาระคงที่ <span id="legend-fixed">30%</span></span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-pink-400"></span>รางวัลชีวิต <span id="legend-lifestyle">10%</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- การ์ดงบใช้ได้ต่อวัน (Safe-to-Spend สำหรับกระเป๋า 40%) -->
+            <div class="lg:col-span-5 bg-gradient-to-br from-orange-400 via-amber-500 to-rose-400 rounded-3xl p-5 sm:p-6 text-white shadow-soft relative overflow-hidden flex flex-col justify-between">
+                <div class="absolute -right-6 -top-6 w-32 h-32 rounded-full bg-white/15 blur-xl pointer-events-none"></div>
+                <div class="absolute -left-8 -bottom-8 w-28 h-28 rounded-full bg-yellow-200/20 blur-lg pointer-events-none"></div>
+
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-medium bg-white/25 backdrop-blur-xs px-3 py-1 rounded-full">
+                            ✨ งบรายวันแนะนำ (Safe-to-Spend)
+                        </span>
+                        <span id="days-left-badge" class="text-xs bg-white/20 px-2.5 py-1 rounded-full">เหลือ 1 วัน</span>
+                    </div>
+                    <div class="mt-3">
+                        <p class="text-amber-50 text-xs sm:text-sm font-sarabun">วันนี้คุณใช้จ่ายค่ากินอยู่ (กระเป๋า 40%) ได้ไม่เกิน</p>
+                        <div class="flex items-baseline gap-2 mt-1">
+                            <span id="safe-daily-amount" class="text-3xl sm:text-4xl font-bold tracking-tight">฿0</span>
+                            <span class="text-sm text-amber-50">/ วัน</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-white/20 flex items-center justify-between gap-2">
+                    <p id="safe-daily-advice" class="text-xs text-white/95 leading-relaxed font-sarabun">
+                        คำนวณจากยอดคงเหลือกระเป๋าจำเป็นรายวันหารด้วยจำนวนวันที่เหลือของเดือนที่เลือก
+                    </p>
+                    <button type="button" onclick="openTransactionModal('expense', 'daily')" class="shrink-0 bg-white text-orange-600 hover:bg-orange-50 text-xs font-semibold px-3.5 py-2 rounded-2xl shadow-2xs transition active:scale-95">
+                        + จดค่ากิน
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. การ์ดทั้ง 4 กระเป๋า (แยกพฤติกรรม สะสม vs รีเซ็ตรายเดือน) -->
+        <section>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-stone-800 flex items-center gap-2">
+                        <span>👛</span> กระเป๋าเงินทั้ง 4 ใบ (<span id="pockets-section-month" class="text-emerald-700"></span>)
+                    </h2>
+                    <p class="text-xs text-stone-500 font-sarabun">กระเป๋าออม (20%) สะสมต่อเนื่องข้ามเดือน • กระเป๋าใช้จ่าย 3 ใบ (40/30/10) รีเซ็ตใหม่ทุกเดือน</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="openTransferModal('lifestyle', 'daily')" class="text-xs font-medium px-3.5 py-2 rounded-2xl bg-white border border-stone-200 hover:border-amber-300 hover:bg-amber-50/70 text-stone-700 transition flex items-center gap-1.5 shadow-2xs">
+                        <span>🔄</span> ยืมข้ามกระเป๋า
+                    </button>
+                    <button type="button" id="btn-open-rollover" onclick="openRolloverModal()" class="text-xs font-medium px-3.5 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-700 transition flex items-center gap-1.5 shadow-2xs">
+                        <span>🐷</span> ทบยอดเงินเหลือสิ้นเดือน
+                    </button>
+                </div>
+            </div>
+
+            <div id="pockets-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+        </section>
+
+        <!-- 6. ส่วนกลาง: เช็กลิสต์บิลคงที่ประจำเดือน (30%) & เป้าหมายเงินออมสะสมรวม (20%) -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- เช็กลิสต์บิลคงที่ประจำเดือน -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-soft border border-stone-100 flex flex-col">
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl">
+                            🧾
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-stone-800 text-base">เช็กลิสต์บิลคงที่ (กระเป๋า 30%)</h3>
+                            <p class="text-xs text-stone-500 font-sarabun">แยกตามเดือน • เดือนใหม่โคลนรายการบิลให้ในสถานะยังไม่จ่าย</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="openAddBillModal()" class="text-xs font-semibold px-3 py-2 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition">
+                        + เพิ่มบิล
+                    </button>
+                </div>
+
+                <div class="bg-amber-50/80 rounded-2xl p-3.5 mb-4 flex flex-wrap items-center justify-between gap-2 text-xs border border-amber-100">
+                    <div>
+                        <span class="text-stone-500">จ่ายแล้ว:</span>
+                        <strong id="bills-paid-summary" class="text-emerald-600 ml-1">฿0</strong>
+                    </div>
+                    <div>
+                        <span class="text-stone-500">รอจ่าย:</span>
+                        <strong id="bills-unpaid-summary" class="text-amber-700 ml-1">฿0</strong>
+                    </div>
+                    <div>
+                        <span class="text-stone-500">รวมบิลเดือนนี้:</span>
+                        <strong id="bills-total-summary" class="text-stone-800 ml-1">฿0</strong>
+                    </div>
+                </div>
+
+                <div id="bills-list" class="space-y-2.5 flex-1 max-h-72 overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- เป้าหมายเงินออมสะสมรวมทุกเดือน -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-soft border border-stone-100 flex flex-col">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl">
+                            🎯
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-stone-800 text-base">เป้าหมายเงินออม (ออมสะสมทุกเดือน)</h3>
+                            <p class="text-xs text-stone-500 font-sarabun">เชื่อมต่อยอดเงินออมสะสมรวมจากทุกเดือนโดยอัตโนมัติ</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="openGoalModal()" class="text-xs font-semibold px-3 py-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">
+                        + สร้างเป้าหมาย
+                    </button>
+                </div>
+
+                <!-- แถบสรุปเงินออมสะสมรวมทุกเดือน -->
+                <div class="bg-emerald-50/90 rounded-2xl p-3.5 mb-4 border border-emerald-100 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <p class="text-[11px] text-emerald-700 font-medium">🐷 เงินออมสะสมรวมทุกเดือน</p>
+                        <p id="cumulative-savings-banner-amt" class="text-xl font-bold text-emerald-800">฿0</p>
+                    </div>
+                    <div class="text-right text-[11px] text-stone-500 font-sarabun">
+                        <p>ออมเดือนนี้: <strong id="this-month-savings-mini" class="text-emerald-700">฿0</strong></p>
+                        <p>เป้าหมายออม/เดือน: <strong id="monthly-savings-rate-mini" class="text-stone-700">฿3,900</strong></p>
+                    </div>
+                </div>
+
+                <div id="goals-list" class="space-y-3.5 flex-1 max-h-72 overflow-y-auto pr-1"></div>
+            </div>
+        </section>
+
+        <!-- 7. ส่วนล่าง: กราฟเปรียบเทียบแผน vs ใช้จริง + ประวัติรายการของเดือนที่เลือก -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- กราฟแท่งเปรียบเทียบแผน vs ใช้จริง -->
+            <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 shadow-soft border border-stone-100 flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h3 class="font-bold text-stone-800 text-base">📊 แผนงบ vs ออม/ใช้จริง</h3>
+                        <p class="text-xs text-stone-500 font-sarabun">เปรียบเทียบงบตั้งต้นกับยอดปัจจุบันในเดือนที่เลือก</p>
+                    </div>
+                </div>
+                <div class="relative flex-1 min-h-[245px] w-full flex items-center justify-center">
+                    <canvas id="budgetChart" class="w-full h-60 block"></canvas>
+                </div>
+            </div>
+
+            <!-- ประวัติรายการเฉพาะเดือนที่เลือก -->
+            <div class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 shadow-soft border border-stone-100 flex flex-col">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="font-bold text-stone-800 text-base">📝 ประวัติรายการประจำเดือน</h3>
+                        <p class="text-xs text-stone-500 font-sarabun">แสดงเฉพาะรายการของเดือนที่เลือก แยกข้อมูลชัดเจนไม่ปนข้ามเดือน</p>
+                    </div>
+                    <select id="filter-pocket" onchange="renderTransactions()" class="text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-1.5 text-stone-700 focus:outline-none focus:border-emerald-400">
+                        <option value="all">ทุกกระเป๋า</option>
+                        <option value="savings">🐷 เงินออม (20%)</option>
+                        <option value="daily">🍜 จำเป็นรายวัน (40%)</option>
+                        <option value="fixed">🏠 ภาระคงที่ (30%)</option>
+                        <option value="lifestyle">🎁 รางวัลชีวิต (10%)</option>
+                    </select>
+                </div>
+
+                <div id="transactions-list" class="space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ปุ่มลอยบันทึกรายการด่วน (3 ขั้นตอน) -->
+    <div class="fixed bottom-6 right-6 z-40">
+        <button type="button" onclick="openTransactionModal('expense', 'daily')" class="flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-semibold px-6 py-4 rounded-full shadow-float transition transform hover:scale-105 active:scale-95">
+            <span class="text-xl leading-none">+</span>
+            <span>บันทึกรายการ</span>
+        </button>
+    </div>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- 1. Modal บันทึกรายการ (3 ขั้นตอน: เลือกกระเป๋า -> ใส่จำนวนเงิน -> หมวดหมู่/ชื่อรายการ) -->
+    <div id="transaction-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/40 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-stone-800">บันทึกรายการใน 3 ขั้นตอน ✨</h3>
+                <button type="button" onclick="closeModal('transaction-modal')" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-500">✕</button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 bg-stone-100 p-1 rounded-2xl mb-4 text-xs font-semibold">
+                <button type="button" id="tab-tx-expense" onclick="switchTxType('expense')" class="py-2 rounded-xl bg-white text-rose-600 shadow-2xs transition">💸 รายจ่าย</button>
+                <button type="button" id="tab-tx-income" onclick="switchTxType('income')" class="py-2 rounded-xl text-stone-500 hover:text-stone-800 transition">💰 รายรับเสริม</button>
+                <button type="button" id="tab-tx-transfer" onclick="switchTxType('transfer')" class="py-2 rounded-xl text-stone-500 hover:text-stone-800 transition">🔄 ยืมข้ามกระเป๋า</button>
+            </div>
+
+            <form id="tx-form" onsubmit="handleSaveTransaction(event)" class="space-y-4">
+                <!-- ขั้นตอนที่ 1: เลือกกระเป๋า -->
+                <div id="tx-from-group">
+                    <label id="tx-pocket-label" class="block text-xs font-semibold text-stone-600 mb-1.5">1. เลือกกระเป๋าที่ตัดเงิน</label>
+                    <div id="tx-pocket-selector" class="grid grid-cols-2 gap-2"></div>
+                </div>
+
+                <div id="tx-to-group" class="hidden">
+                    <label class="block text-xs font-semibold text-stone-600 mb-1.5">โอนเข้ากระเป๋าปลายทาง</label>
+                    <select id="tx-to-pocket" class="w-full bg-stone-50 border border-stone-200 rounded-2xl px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-emerald-400">
+                        <option value="savings">🐷 กระเป๋าเงินออม (20%)</option>
+                        <option value="daily">🍜 ค่าใช้จ่ายจำเป็นรายวัน (40%)</option>
+                        <option value="fixed">🏠 ภาระคงที่และหนี้สิน (30%)</option>
+                        <option value="lifestyle">🎁 รางวัลให้ชีวิต (10%)</option>
+                    </select>
+                </div>
+
+                <!-- ขั้นตอนที่ 2: ใส่จำนวนเงินและวันที่ -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-600 mb-1">2. จำนวนเงิน (บาท)</label>
+                        <input type="number" id="tx-amount" step="any" min="0.01" required placeholder="0.00" class="w-full text-xl font-bold text-stone-800 bg-stone-50 border border-stone-200 rounded-2xl px-3.5 py-2.5 focus:outline-none focus:border-emerald-400 focus:bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-600 mb-1">วันที่ทำรายการ</label>
+                        <input type="date" id="tx-date" required class="w-full text-sm font-medium text-stone-800 bg-stone-50 border border-stone-200 rounded-2xl px-3.5 py-2.5 focus:outline-none focus:border-emerald-400 focus:bg-white">
+                    </div>
+                </div>
+
+                <!-- ขั้นตอนที่ 3: เลือกหมวดหมู่และชื่อรายการ -->
+                <div id="tx-category-group">
+                    <label class="block text-xs font-semibold text-stone-600 mb-1.5">3. เลือกหมวดหมู่ย่อย</label>
+                    <div id="tx-categories" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-stone-500 mb-1">ชื่อรายการ / บันทึกช่วยจำ</label>
+                    <input type="text" id="tx-note" placeholder="เช่น ข้าวมันไก่ + กาแฟ, ค่ารถไฟฟ้า..." class="w-full bg-stone-50 border border-stone-200 rounded-2xl px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-emerald-400">
+                </div>
+
+                <button type="submit" class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-sm shadow-md transition active:scale-98">
+                    บันทึกรายการ ✓
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. Modal ตั้งค่าเงินเดือน & สัดส่วน 4 กระเป๋าของเดือนที่เลือก -->
+    <div id="split-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/40 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-lg font-bold text-stone-800">ตั้งค่าเงินเดือน & สัดส่วน</h3>
+                    <p class="text-xs text-stone-500">เฉพาะเดือน <span id="split-modal-month-label" class="font-semibold text-emerald-700"></span></p>
+                </div>
+                <button type="button" onclick="closeModal('split-modal')" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-500">✕</button>
+            </div>
+
+            <form onsubmit="handleSaveSplit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-stone-500 mb-1">เงินเดือนสุทธิของเดือนนี้ (บาท)</label>
+                    <input type="number" id="input-salary" min="0" step="100" required oninput="updateSplitPreview()" class="w-full text-xl font-bold text-stone-800 bg-stone-50 border border-stone-200 rounded-2xl px-4 py-2.5 focus:outline-none focus:border-emerald-400">
+                </div>
+
+                <div class="flex items-center justify-between text-xs flex-wrap gap-2">
+                    <span class="text-stone-500">สูตรแนะนำ:</span>
+                    <div class="flex gap-1.5">
+                        <button type="button" onclick="applyPresetRatio(20,40,30,10)" class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 font-medium hover:bg-emerald-100">20/40/30/10 (มาตรฐาน)</button>
+                        <button type="button" onclick="applyPresetRatio(30,35,25,10)" class="px-2.5 py-1 rounded-xl bg-sky-50 text-sky-700 font-medium hover:bg-sky-100">30/35/25/10</button>
+                    </div>
+                </div>
+
+                <div class="space-y-3 bg-stone-50 p-4 rounded-2xl border border-stone-100">
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <span class="text-emerald-700">🐷 เงินออมและลงทุน</span>
+                            <span><strong id="prev-pct-savings">20</strong>% (<span id="prev-amt-savings">฿3,900</span>)</span>
+                        </div>
+                        <input type="range" id="slider-savings" min="0" max="100" step="5" value="20" oninput="updateSplitPreview()" class="w-full">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <span class="text-orange-700">🍜 ค่าใช้จ่ายจำเป็นรายวัน</span>
+                            <span><strong id="prev-pct-daily">40</strong>% (<span id="prev-amt-daily">฿7,800</span>)</span>
+                        </div>
+                        <input type="range" id="slider-daily" min="0" max="100" step="5" value="40" oninput="updateSplitPreview()" class="w-full">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <span class="text-amber-700">🏠 ภาระคงที่และหนี้สิน</span>
+                            <span><strong id="prev-pct-fixed">30</strong>% (<span id="prev-amt-fixed">฿5,850</span>)</span>
+                        </div>
+                        <input type="range" id="slider-fixed" min="0" max="100" step="5" value="30" oninput="updateSplitPreview()" class="w-full">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <span class="text-pink-700">🎁 รางวัลให้ชีวิต</span>
+                            <span><strong id="prev-pct-lifestyle">10</strong>% (<span id="prev-amt-lifestyle">฿1,950</span>)</span>
+                        </div>
+                        <input type="range" id="slider-lifestyle" min="0" max="100" step="5" value="10" oninput="updateSplitPreview()" class="w-full">
+                    </div>
+
+                    <div class="pt-2 border-t border-stone-200 flex justify-between items-center text-xs">
+                        <span class="text-stone-500">รวมสัดส่วน:</span>
+                        <span id="total-pct-badge" class="font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">100%</span>
+                    </div>
+                </div>
+
+                <label class="flex items-center gap-2 text-xs text-stone-600 cursor-pointer">
+                    <input type="checkbox" id="split-mark-received" checked class="w-4 h-4 rounded accent-emerald-600">
+                    <span>ยืนยันรับเงินเดือนเข้า 4 กระเป๋าของเดือนนี้ทันที</span>
+                </label>
+
+                <button type="submit" id="btn-save-split" class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-sm shadow-md transition">
+                    บันทึกการตั้งค่า ✓
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. Modal เพิ่มบิลคงที่ -->
+    <div id="bill-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/40 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-stone-100">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-stone-800">เพิ่มรายการบิลคงที่ 🧾</h3>
+                <button type="button" onclick="closeModal('bill-modal')" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-500">✕</button>
+            </div>
+            <form onsubmit="handleAddBill(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-stone-500 mb-1">ชื่อบิล / ภาระคงที่</label>
+                    <input type="text" id="bill-name" required placeholder="เช่น ค่าเช่าหอพัก, ค่าเน็ต" class="w-full bg-stone-50 border border-stone-200 rounded-2xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-stone-500 mb-1">ยอดเงินต่อเดือน (บาท)</label>
+                    <input type="number" id="bill-amount" min="1" step="any" required placeholder="0" class="w-full bg-stone-50 border border-stone-200 rounded-2xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-amber-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-stone-500 mb-1">วันครบกำหนดชำระ (1-31)</label>
+                    <input type="number" id="bill-due" min="1" max="31" value="5" required class="w-full bg-stone-50 border border-stone-200 rounded-2xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-400">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm shadow-md transition">
+                    เพิ่มในเช็กลิสต์เดือนนี้ ✓
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. Modal สร้างเป้าหมายเงินออม -->
+    <div id="goal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/40 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-stone-100">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-stone-800">สร้างเป้าหมายเงินออม 🎯</h3>
+                <button type="button" onclick="closeModal('goal-modal')" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-500">✕</button>
+            </div>
+            <form onsubmit="handleAddGoal(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-stone-500 mb-1">เลือกไอคอน</label>
+                    <div class="flex gap-2" id="goal-emoji-picker">
+                        <button type="button" onclick="selectGoalEmoji('🛡️', this)" class="goal-emoji-btn w-10 h-10 rounded-xl bg-emerald-100 border-2 border-emerald-500 text-xl">🛡️</button>
+                        <button type="button" onclick="selectGoalEmoji('✈️', this)" class="goal-emoji-btn w-10 h-10 rounded-xl bg-stone-100 border-2 border-transparent text-xl">✈️</button>
+                        <button type="button" onclick="selectGoalEmoji('🚗', this)" class="goal-emoji-btn w-10 h-10 rounded-xl bg-stone-100 border-2 border-transparent text-xl">🚗</button>
+                        <button type="button" onclick="selectGoalEmoji('📱', this)" class="goal-emoji-btn w-10 h-10 rounded-xl bg-stone-100 border-2 border-transparent text-xl">📱</button>
+                        <button type="button" onclick="selectGoalEmoji('🏡', this)" class="goal-emoji-btn w-10 h-10 rounded-xl bg-stone-100 border-2 border-transparent text-xl">🏡</button>
+                    </div>
+                    <input type="hidden" id="goal-emoji" value="🛡️">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-stone-500 mb-1">ชื่อเป้าหมาย</label>
+                    <input type="text" id="goal-title" required placeholder="เช่น เงินสำรองฉุกเฉิน 6 เดือน" class="w-full bg-stone-50 border border-stone-200 rounded-2xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-stone-500 mb-1">ยอดเงินเป้าหมาย (บาท)</label>
+                    <input type="number" id="goal-target" min="100" step="100" required placeholder="93600" class="w-full bg-stone-50 border border-stone-200 rounded-2xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-stone-500 mb-1">เงินออมยกมาก่อนหน้าในแอป (บาท)</label>
+                    <input type="number" id="goal-baseline" min="0" step="100" value="0" class="w-full bg-stone-50 border border-stone-200 rounded-2xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-sm shadow-md transition">
+                    บันทึกเป้าหมาย ✓
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 5. Modal ทบยอดเงินเหลือสิ้นเดือนเข้ากระเป๋าออม (Month-End Rollover) -->
+    <div id="rollover-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/40 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-stone-100 text-center">
+            <div class="w-16 h-16 rounded-full bg-emerald-100 text-3xl flex items-center justify-center mx-auto mb-3">
+                🐷✨
+            </div>
+            <h3 class="text-lg font-bold text-stone-800">ทบยอดเงินเหลือสิ้นเดือนเข้าออม</h3>
+            <p class="text-xs text-stone-500 mt-1 font-sarabun">กวาดยอดคงเหลือที่เป็นบวกจากกระเป๋าใช้จ่ายทั้ง 3 ใบของเดือนนี้เข้ากระเป๋าออม (20%)</p>
+
+            <div class="bg-stone-50 rounded-2xl p-4 my-4 text-left space-y-2 text-xs border border-stone-100">
+                <div class="flex justify-between">
+                    <span class="text-stone-600">🍜 คงเหลือจำเป็นรายวัน (40%):</span>
+                    <strong id="rollover-daily-amt" class="text-orange-600">฿0</strong>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-stone-600">🏠 คงเหลือภาระคงที่ (30%):</span>
+                    <strong id="rollover-fixed-amt" class="text-amber-600">฿0</strong>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-stone-600">🎁 คงเหลือรางวัลชีวิต (10%):</span>
+                    <strong id="rollover-lifestyle-amt" class="text-pink-600">฿0</strong>
+                </div>
+                <div class="pt-2 border-t border-stone-200 flex justify-between text-sm">
+                    <span class="font-semibold text-stone-700">ยอดรวมที่จะทบเข้าออม:</span>
+                    <strong id="rollover-total-amt" class="text-emerald-600">฿0</strong>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="closeModal('rollover-modal')" class="py-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold transition">ยกเลิก</button>
+                <button type="button" onclick="confirmRollover()" class="py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold shadow-sm transition">ยืนยันทบยอด</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Modal รีเซ็ตข้อมูล -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/40 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-stone-100 text-center">
+            <div class="w-14 h-14 rounded-full bg-rose-100 text-2xl flex items-center justify-center mx-auto mb-3">
+                🔄
+            </div>
+            <h3 class="text-lg font-bold text-stone-800">รีเซ็ตข้อมูลกลับเป็นค่าเริ่มต้น?</h3>
+            <p class="text-xs text-stone-500 mt-1.5 font-sarabun">คืนค่าเดือนเริ่มต้น (ธันวาคม 2569) เงินเดือน 19,500 บาท (20/40/30/10)</p>
+            <div class="grid grid-cols-2 gap-2.5 mt-5">
+                <button type="button" onclick="closeModal('reset-modal')" class="py-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold transition">ยกเลิก</button>
+                <button type="button" onclick="confirmReset()" class="py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold shadow-sm transition">รีเซ็ตเลย</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. Modal ตั้งค่า Google Sheets + คิวสถานะ + โค้ด Code.gs -->
+    <div id="sheets-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/40 backdrop-blur-xs p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-stone-100 my-auto max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-teal-100 text-teal-600 flex items-center justify-center text-xl">☁️</div>
+                    <div>
+                        <h3 class="text-lg font-bold text-stone-800">ตั้งค่า Google Sheets & Code.gs</h3>
+                        <p class="text-xs text-stone-500">ส่งข้อมูลรายเดือนและเงินออมสะสมรวมแบบ no-cors พร้อมคิวสำรอง</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('sheets-modal')" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-500">✕</button>
+            </div>
+
+            <form onsubmit="handleSaveSheetsConfig(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-stone-500 mb-1">Google Sheet ID</label>
+                    <input type="text" id="sheets-id-input" required class="w-full bg-stone-50 border border-stone-200 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-mono text-stone-800 focus:outline-none focus:border-teal-400">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-stone-500 mb-1">Google Apps Script Web App URL</label>
+                    <input type="url" id="sheets-url-input" required class="w-full bg-stone-50 border border-stone-200 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-mono text-stone-800 focus:outline-none focus:border-teal-400">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-stone-50 p-3.5 rounded-2xl border border-stone-100">
+                    <label class="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-stone-700 cursor-pointer">
+                        <input type="checkbox" id="sheets-auto-sync" class="w-4 h-4 rounded accent-teal-600">
+                        <span>ซิงก์อัตโนมัติทุกครั้งที่มีการเปลี่ยนแปลง</span>
+                    </label>
+                    <div class="flex items-center justify-between sm:justify-end gap-2 text-xs">
+                        <span class="text-stone-500">สถานะล่าสุด:</span>
+                        <span id="sheets-modal-badge" class="font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">synced</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <button type="submit" class="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold shadow-2xs transition">
+                        บันทึกการตั้งค่า ✓
+                    </button>
+                    <button type="button" onclick="testSheetsConnection()" class="px-4 py-2.5 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold transition">
+                        📡 ทดสอบส่งข้อมูล
+                    </button>
+                    <button type="button" onclick="syncFullSnapshotToSheets('manual_sync')" class="px-4 py-2.5 rounded-2xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-semibold transition">
+                        ☁️ ซิงก์ทันที
+                    </button>
+                    <button type="button" onclick="retryQueuedSyncs()" class="px-4 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-xs font-semibold transition">
+                        🔁 ส่งคิวที่รอซิงก์
+                    </button>
+                </div>
+            </form>
+
+            <!-- คิวการซิงก์ -->
+            <div class="mt-5 pt-4 border-t border-stone-100">
+                <div class="flex items-center justify-between mb-2">
+                    <h4 class="text-xs font-bold text-stone-700">คิวสถานะการซิงก์ (pending / synced / failed)</h4>
+                    <button type="button" onclick="clearSyncedQueueItems()" class="text-[11px] text-stone-400 hover:text-rose-500">ล้างรายการที่ synced</button>
+                </div>
+                <div id="sheets-queue-list" class="space-y-2 max-h-36 overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- โค้ด Google Apps Script ฝั่งชีต -->
+            <div class="mt-5 pt-4 border-t border-stone-100">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <div>
+                        <h4 class="text-xs font-bold text-stone-800">โค้ด Code.gs (เวอร์ชันรองรับรายเดือนและเงินออมสะสมรวม)</h4>
+                        <p class="text-[11px] text-stone-500">รองรับ <code class="text-teal-700">salaryReceived</code>, <code class="text-teal-700">cumulativeSavings</code> และแยกแท็บอัตโนมัติ</p>
+                    </div>
+                    <button type="button" onclick="copyAppsScriptCode()" class="shrink-0 px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-semibold transition active:scale-95">
+                        📋 คัดลอก Code.gs
+                    </button>
+                </div>
+                <pre id="apps-script-code-box" class="bg-stone-900 text-emerald-200 text-[11px] font-mono p-3.5 rounded-2xl overflow-x-auto max-h-52 leading-relaxed select-all"></pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== ค่าคงที่และการป้องกันข้อผิดพลาดระดับ Global ====================
+        const STORAGE_KEY = 'pocket_money_4_bags_monthly_v3';
+        const DEFAULT_SHEET_ID = '1kqM9ZDyX6umwdU5wgsG-OgBiaWAZa8NN8hRaghOX_K4';
+        const DEFAULT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyizNMBNk7JOLY0xGt0hf2P_HfjfkavZchtCfFjWBWO60pVExhbQvK11b-eX-ei9FYy/exec';
+        const DEFAULT_MONTH_KEY = '2026-12';
+
+        window.addEventListener('error', (event) => {
+            const banner = document.getElementById('global-error-banner');
+            const text = document.getElementById('global-error-text');
+            if (banner && text) {
+                text.textContent = `ระบบป้องกันข้อผิดพลาด: ${event && event.message ? event.message : 'เกิดข้อผิดพลาดไม่คาดคิด'}`;
+                banner.classList.remove('hidden');
+            }
+        });
+
+        window.addEventListener('unhandledrejection', (event) => {
+            console.error('Unhandled promise rejection:', event && event.reason);
+        });
+
+        // โค้ด Google Apps Script (Code.gs) เวอร์ชันรองรับรายเดือน + เงินออมสะสม
+        const GOOGLE_APPS_SCRIPT_CODE = `/**
+ * Google Apps Script Receiver สำหรับเว็บแอป "กระเป๋าออมเงิน" (4 กระเป๋า 20/40/30/10)
+ * Spreadsheet ID: ${DEFAULT_SHEET_ID}
+ */
+
+const CONFIG = {
+  DEFAULT_SPREADSHEET_ID: '${DEFAULT_SHEET_ID}',
+  TIMEZONE: 'Asia/Bangkok',
+  SHEETS: {
+    TRANSACTIONS: 'Transactions',
+    POCKETS_SUMMARY: 'Pockets_Summary',
+    BILLS_AND_GOALS: 'Bills_And_Goals',
+    FULL_SNAPSHOTS: 'Full_Snapshots'
+  }
+};
+
+function doGet(e) {
+  try {
+    const ss = resolveSpreadsheet_(e && e.parameter ? e.parameter.spreadsheetId : '');
+    ensureSheets_(ss);
+    return jsonResponse_({
+      ok: true,
+      message: 'PocketMoney 4-Pocket Monthly Apps Script is online',
+      spreadsheetId: ss.getId(),
+      timestamp: Utilities.formatDate(new Date(), CONFIG.TIMEZONE, "yyyy-MM-dd'T'HH:mm:ssXXX")
+    });
+  } catch (err) {
+    return jsonResponse_({ ok: false, error: String(err && err.message ? err.message : err) });
+  }
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+
+  try {
+    const payload = parsePayload_(e);
+    const ss = resolveSpreadsheet_(payload.spreadsheetId);
+    ensureSheets_(ss);
+
+    const nowIso = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, "yyyy-MM-dd'T'HH:mm:ssXXX");
+    const timestamp = payload.timestamp || nowIso;
+    const eventType = String(payload.eventType || 'manual_sync');
+    const monthKey = String(payload.monthKey || Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM'));
+    const salaryReceived = Boolean(payload.salaryReceived);
+    const salary = toNumber_(payload.salary, 0);
+    const cumulativeSavings = toNumber_(payload.cumulativeSavings, 0);
+    const ratios = payload.ratios || { savings: 20, daily: 40, fixed: 30, lifestyle: 10 };
+    const pockets = Array.isArray(payload.pocketsSnapshot) ? payload.pocketsSnapshot : [];
+    const tx = payload.transactionDetail && typeof payload.transactionDetail === 'object' ? payload.transactionDetail : null;
+    const bills = Array.isArray(payload.billsSnapshot) ? payload.billsSnapshot : [];
+    const goals = Array.isArray(payload.goalSnapshot) ? payload.goalSnapshot : [];
+    const fullState = payload.fullState && typeof payload.fullState === 'object' ? payload.fullState : payload;
+
+    // 1. บันทึกรายการธุรกรรมลงชีต Transactions
+    if (tx && (tx.id || tx.title || tx.amount !== undefined)) {
+      const txSheet = ss.getSheetByName(CONFIG.SHEETS.TRANSACTIONS);
+      txSheet.appendRow([
+        timestamp,
+        monthKey,
+        eventType,
+        salaryReceived ? 'YES' : 'NO',
+        tx.id || '',
+        tx.type || '',
+        tx.pocketKey || '',
+        tx.pocketName || '',
+        tx.category || '',
+        tx.title || '',
+        toNumber_(tx.amount, 0),
+        tx.date || '',
+        tx.note || '',
+        salary,
+        cumulativeSavings
+      ]);
+    }
+
+    // 2. บันทึกสรุป 4 กระเป๋าลงชีต Pockets_Summary
+    if (pockets.length > 0) {
+      const pocketSheet = ss.getSheetByName(CONFIG.SHEETS.POCKETS_SUMMARY);
+      pockets.forEach(function (p) {
+        pocketSheet.appendRow([
+          timestamp,
+          monthKey,
+          eventType,
+          salaryReceived ? 'RECEIVED' : 'NOT_RECEIVED',
+          salary,
+          p.key || '',
+          p.name || '',
+          toNumber_(p.ratio, 0),
+          toNumber_(p.allocated, 0),
+          toNumber_(p.spent, 0),
+          toNumber_(p.remaining, 0),
+          toNumber_(p.cumulativeSavings, cumulativeSavings),
+          p.locked ? 'LOCKED' : 'UNLOCKED'
+        ]);
+      });
+    }
+
+    // 3. บันทึกสถานะบิลคงที่และเป้าหมายลงชีต Bills_And_Goals
+    const billsPaidCount = bills.filter(function (b) { return Boolean(b && b.paid); }).length;
+    const billsTotalAmount = bills.reduce(function (sum, b) { return sum + toNumber_(b && b.amount, 0); }, 0);
+    const bgSheet = ss.getSheetByName(CONFIG.SHEETS.BILLS_AND_GOALS);
+    bgSheet.appendRow([
+      timestamp,
+      monthKey,
+      eventType,
+      salaryReceived ? 'RECEIVED' : 'NOT_RECEIVED',
+      salary,
+      cumulativeSavings,
+      JSON.stringify(ratios),
+      bills.length,
+      billsPaidCount,
+      billsTotalAmount,
+      JSON.stringify(bills),
+      JSON.stringify(goals)
+    ]);
+
+    // 4. บันทึก Full Snapshot
+    const snapSheet = ss.getSheetByName(CONFIG.SHEETS.FULL_SNAPSHOTS);
+    snapSheet.appendRow([
+      timestamp,
+      monthKey,
+      eventType,
+      salaryReceived ? 'RECEIVED' : 'NOT_RECEIVED',
+      salary,
+      cumulativeSavings,
+      JSON.stringify(fullState)
+    ]);
+
+    return jsonResponse_({
+      ok: true,
+      eventType: eventType,
+      monthKey: monthKey,
+      salaryReceived: salaryReceived,
+      cumulativeSavings: cumulativeSavings,
+      savedAt: timestamp
+    });
+  } catch (err) {
+    return jsonResponse_({ ok: false, error: String(err && err.message ? err.message : err) });
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
+  }
+}
+
+function parsePayload_(e) {
+  if (!e) return {};
+  if (e.postData && typeof e.postData.contents === 'string' && e.postData.contents.trim() !== '') {
+    try { return JSON.parse(e.postData.contents); } catch (_) {}
+  }
+  if (e.parameter && e.parameter.payload) {
+    return JSON.parse(e.parameter.payload);
+  }
+  return e.parameter || {};
+}
+
+function resolveSpreadsheet_(sheetIdFromPayload) {
+  const targetId = String(sheetIdFromPayload || '').trim() || CONFIG.DEFAULT_SPREADSHEET_ID;
+  if (!targetId) return SpreadsheetApp.getActiveSpreadsheet();
+  return SpreadsheetApp.openById(targetId);
+}
+
+function ensureSheets_(ss) {
+  const definitions = [
+    {
+      name: CONFIG.SHEETS.TRANSACTIONS,
+      headers: [
+        'Timestamp', 'MonthKey', 'EventType', 'SalaryReceived', 'TxID', 'Type',
+        'PocketKey', 'PocketName', 'Category', 'Title', 'Amount',
+        'Date', 'Note', 'Salary', 'CumulativeSavings'
+      ]
+    },
+    {
+      name: CONFIG.SHEETS.POCKETS_SUMMARY,
+      headers: [
+        'Timestamp', 'MonthKey', 'EventType', 'SalaryStatus', 'Salary',
+        'PocketKey', 'PocketName', 'RatioPct', 'Allocated',
+        'Spent', 'Remaining', 'CumulativeSavings', 'LockStatus'
+      ]
+    },
+    {
+      name: CONFIG.SHEETS.BILLS_AND_GOALS,
+      headers: [
+        'Timestamp', 'MonthKey', 'EventType', 'SalaryStatus', 'Salary',
+        'CumulativeSavings', 'RatiosJSON', 'BillsCount', 'BillsPaidCount',
+        'BillsTotalAmount', 'BillsJSON', 'GoalsJSON'
+      ]
+    },
+    {
+      name: CONFIG.SHEETS.FULL_SNAPSHOTS,
+      headers: [
+        'Timestamp', 'MonthKey', 'EventType', 'SalaryStatus',
+        'Salary', 'CumulativeSavings', 'FullStateJSON'
+      ]
+    }
+  ];
+
+  definitions.forEach(function (def) {
+    let sheet = ss.getSheetByName(def.name);
+    if (!sheet) sheet = ss.insertSheet(def.name);
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow(def.headers);
+      sheet.setFrozenRows(1);
+      const headerRange = sheet.getRange(1, 1, 1, def.headers.length);
+      headerRange.setFontWeight('bold');
+      headerRange.setBackground('#ECFDF5');
+    }
+  });
+}
+
+function toNumber_(val, fallback) {
+  const num = Number(val);
+  return Number.isFinite(num) ? num : (fallback || 0);
+}
+
+function jsonResponse_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+        // ข้อมูล 4 กระเป๋า (โทนพาสเทลอบอุ่น)
+        const POCKET_META = {
+            savings: {
+                key: 'savings',
+                name: 'กระเป๋าเงินออมและลงทุน',
+                shortName: 'เงินออม',
+                icon: '🐷',
+                desc: 'สะสมต่อเนื่องข้ามเดือน',
+                bgLight: 'bg-emerald-50/85',
+                borderClass: 'border-emerald-200',
+                badgeClass: 'bg-emerald-100 text-emerald-700',
+                textClass: 'text-emerald-700',
+                barClass: 'bg-emerald-400',
+                chartColor: '#34D399'
+            },
+            daily: {
+                key: 'daily',
+                name: 'กระเป๋าค่าใช้จ่ายจำเป็นรายวัน',
+                shortName: 'จำเป็นรายวัน',
+                icon: '🍜',
+                desc: 'รีเซ็ตใหม่ทุกเดือน',
+                bgLight: 'bg-orange-50/85',
+                borderClass: 'border-orange-200',
+                badgeClass: 'bg-orange-100 text-orange-700',
+                textClass: 'text-orange-700',
+                barClass: 'bg-orange-400',
+                chartColor: '#FB923C'
+            },
+            fixed: {
+                key: 'fixed',
+                name: 'กระเป๋าภาระคงที่และหนี้สิน',
+                shortName: 'ภาระคงที่',
+                icon: '🏠',
+                desc: 'รีเซ็ตใหม่ทุกเดือน',
+                bgLight: 'bg-amber-50/85',
+                borderClass: 'border-amber-200',
+                badgeClass: 'bg-amber-100 text-amber-700',
+                textClass: 'text-amber-700',
+                barClass: 'bg-amber-400',
+                chartColor: '#FBBF24'
+            },
+            lifestyle: {
+                key: 'lifestyle',
+                name: 'กระเป๋ารางวัลให้ชีวิต',
+                shortName: 'รางวัลชีวิต',
+                icon: '🎁',
+                desc: 'รีเซ็ตใหม่ทุกเดือน',
+                bgLight: 'bg-pink-50/85',
+                borderClass: 'border-pink-200',
+                badgeClass: 'bg-pink-100 text-pink-700',
+                textClass: 'text-pink-700',
+                barClass: 'bg-pink-400',
+                chartColor: '#F472B6'
+            }
+        };
+
+        const CATEGORIES = {
+            expense: [
+                { emoji: '🍜', label: 'อาหาร/กาแฟ', defaultPocket: 'daily' },
+                { emoji: '🚆', label: 'เดินทาง', defaultPocket: 'daily' },
+                { emoji: '🧴', label: 'ของใช้จำเป็น', defaultPocket: 'daily' },
+                { emoji: '🏠', label: 'ค่าเช่า/บิล', defaultPocket: 'fixed' },
+                { emoji: '🎁', label: 'ช้อปปิ้ง/เที่ยว', defaultPocket: 'lifestyle' }
+            ],
+            income: [
+                { emoji: '💵', label: 'รายได้เสริม', defaultPocket: 'daily' },
+                { emoji: '🎯', label: 'โบนัส/เงินออมเพิ่ม', defaultPocket: 'savings' },
+                { emoji: '↩️', label: 'เงินคืน/อื่นๆ', defaultPocket: 'lifestyle' }
+            ]
+        };
+
+        const ENCOURAGEMENTS = [
+            'ค่อยๆ เก็บทีละนิด พิชิตเป้าหมายไปด้วยกันนะ ✨',
+            'ขึ้นเดือนใหม่ เริ่มต้นใหม่อย่างมีวินัย ไม่แบกยอดติดลบข้ามเดือน 🌱',
+            'ล็อกกระเป๋าออมไว้ก่อน ความมั่นคงสะสมเพิ่มขึ้นทุกเดือน 🐷💚',
+            'ใช้ตามงบรายวันอย่างมีสติ เก่งมากเลยวันนี้ 🌟'
+        ];
+
+        const DEFAULT_BILL_TEMPLATES = [
+            { name: 'ค่าเช่าหอพัก / ที่พัก', amount: 3500, dueDay: 5 },
+            { name: 'ค่าน้ำ - ค่าไฟ - อินเทอร์เน็ต', amount: 1150, dueDay: 15 },
+            { name: 'ค่าผ่อนชำระประจำเดือน', amount: 1200, dueDay: 25 }
+        ];
+
+        function getInitialMonthKey() {
+            try {
+                const now = new Date();
+                const y = now.getFullYear();
+                const m = String(now.getMonth() + 1).padStart(2, '0');
+                return `${y}-${m}`;
+            } catch (e) {
+                return DEFAULT_MONTH_KEY;
+            }
+        }
+
+        function createEmptyMonthRecord(monthKey, templateBills = null) {
+            const sourceBills = Array.isArray(templateBills) && templateBills.length > 0
+                ? templateBills
+                : DEFAULT_BILL_TEMPLATES;
+
+            return {
+                monthKey,
+                salaryReceived: false,
+                salaryAmount: 19500,
+                ratios: { savings: 20, daily: 40, fixed: 30, lifestyle: 10 },
+                transactions: [],
+                bills: sourceBills.map((b, idx) => ({
+                    id: `b_${monthKey}_${idx}_${Date.now()}`,
+                    name: String(b.name || 'บิลประจำเดือน'),
+                    amount: Math.max(0, Number(b.amount) || 0),
+                    dueDay: Math.min(31, Math.max(1, Number(b.dueDay) || 5)),
+                    paid: false
+                })),
+                rolloverDone: false,
+                deficitResolved: false
+            };
+        }
+
+        function getDefaultState() {
+            const activeMonth = getInitialMonthKey();
+            const sampleDate = `${activeMonth}-10`;
+            const salaryDate = `${activeMonth}-01`;
+
+            const initialMonthData = {
+                monthKey: activeMonth,
+                salaryReceived: true,
+                salaryAmount: 19500,
+                ratios: { savings: 20, daily: 40, fixed: 30, lifestyle: 10 },
+                transactions: [
+                    {
+                        id: `tx_sal_${activeMonth}`,
+                        type: 'income',
+                        pocketKey: 'all',
+                        category: 'เงินเดือน',
+                        title: 'รับเงินเดือนเข้า 4 กระเป๋า',
+                        amount: 19500,
+                        date: salaryDate,
+                        note: 'แบ่งตามสูตร 20/40/30/10 (ออม 3,900 / รายวัน 7,800 / คงที่ 5,850 / รางวัล 1,950)',
+                        isSalaryReceipt: true
+                    },
+                    {
+                        id: `tx_b1_${activeMonth}`,
+                        type: 'expense',
+                        pocketKey: 'fixed',
+                        category: '🏠 ค่าเช่า/บิล',
+                        title: 'จ่ายบิล: ค่าเช่าหอพัก / ที่พัก',
+                        amount: 3500,
+                        date: `${activeMonth}-05`,
+                        note: 'จ่ายตามเช็กลิสต์บิลคงที่',
+                        billId: `b_${activeMonth}_0`
+                    },
+                    {
+                        id: `tx_d1_${activeMonth}`,
+                        type: 'expense',
+                        pocketKey: 'daily',
+                        category: '🍜 อาหาร/กาแฟ',
+                        title: 'มื้อเที่ยง + กาแฟเย็น',
+                        amount: 140,
+                        date: sampleDate,
+                        note: 'ค่าอาหารประจำวัน'
+                    },
+                    {
+                        id: `tx_l1_${activeMonth}`,
+                        type: 'expense',
+                        pocketKey: 'lifestyle',
+                        category: '🎁 ช้อปปิ้ง/เที่ยว',
+                        title: 'ขนมและเครื่องดื่มยามบ่าย',
+                        amount: 120,
+                        date: sampleDate,
+                        note: 'ให้รางวัลตัวเองเล็กๆ'
+                    }
+                ],
+                bills: [
+                    { id: `b_${activeMonth}_0`, name: 'ค่าเช่าหอพัก / ที่พัก', amount: 3500, dueDay: 5, paid: true },
+                    { id: `b_${activeMonth}_1`, name: 'ค่าน้ำ - ค่าไฟ - อินเทอร์เน็ต', amount: 1150, dueDay: 15, paid: false },
+                    { id: `b_${activeMonth}_2`, name: 'ค่าผ่อนชำระประจำเดือน', amount: 1200, dueDay: 25, paid: false }
+                ],
+                rolloverDone: false,
+                deficitResolved: false
+            };
+
+            return {
+                selectedMonth: activeMonth,
+                savingsLocked: true,
+                monthsData: {
+                    [activeMonth]: initialMonthData
+                },
+                goals: [
+                    { id: 'g1', emoji: '🛡️', title: 'เงินสำรองฉุกเฉิน 6 เดือน (40%+30%)', target: 93600, baselineSaved: 7800 },
+                    { id: 'g2', emoji: '✈️', title: 'ทริปเที่ยวพักผ่อนประจำปี', target: 15000, baselineSaved: 0 }
+                ],
+                sheetsConfig: {
+                    spreadsheetId: DEFAULT_SHEET_ID,
+                    webAppUrl: DEFAULT_WEB_APP_URL,
+                    autoSync: true,
+                    lastSyncAt: null,
+                    lastStatus: 'synced',
+                    lastMessage: 'พร้อมซิงก์ข้อมูลไปยัง Google Sheets'
+                },
+                syncQueue: []
+            };
+        }
+
+        function sanitizeMonthRecord(monthKey, rawRec) {
+            const base = createEmptyMonthRecord(monthKey);
+            if (!rawRec || typeof rawRec !== 'object') return base;
+
+            const rawRatios = rawRec.ratios && typeof rawRec.ratios === 'object' ? rawRec.ratios : {};
+            const ratios = {
+                savings: Number.isFinite(Number(rawRatios.savings)) ? Number(rawRatios.savings) : 20,
+                daily: Number.isFinite(Number(rawRatios.daily)) ? Number(rawRatios.daily) : 40,
+                fixed: Number.isFinite(Number(rawRatios.fixed)) ? Number(rawRatios.fixed) : 30,
+                lifestyle: Number.isFinite(Number(rawRatios.lifestyle ?? rawRatios.reward))
+                    ? Number(rawRatios.lifestyle ?? rawRatios.reward)
+                    : 10
+            };
+
+            const bills = Array.isArray(rawRec.bills)
+                ? rawRec.bills.filter(b => b && typeof b === 'object').map((b, idx) => ({
+                    id: String(b.id || `b_${monthKey}_${idx}`),
+                    name: String(b.name || 'บิลประจำเดือน'),
+                    amount: Math.max(0, Number(b.amount) || 0),
+                    dueDay: Math.min(31, Math.max(1, Number(b.dueDay) || 5)),
+                    paid: Boolean(b.paid)
+                }))
+                : base.bills;
+
+            const transactions = Array.isArray(rawRec.transactions)
+                ? rawRec.transactions.filter(t => t && typeof t === 'object').map((t, idx) => {
+                    const pKey = t.pocketKey || t.pocket || 'daily';
+                    const normalizedPocket = pKey === 'reward' ? 'lifestyle' : pKey;
+                    const fromP = (t.fromPocket === 'reward' ? 'lifestyle' : t.fromPocket) || 'lifestyle';
+                    const toP = (t.toPocket === 'reward' ? 'lifestyle' : t.toPocket) || 'savings';
+                    return {
+                        id: String(t.id || `tx_${monthKey}_${idx}`),
+                        type: ['expense', 'income', 'transfer', 'deficit_cover'].includes(t.type) ? t.type : 'expense',
+                        pocketKey: normalizedPocket === 'all' || POCKET_META[normalizedPocket] ? normalizedPocket : 'daily',
+                        fromPocket: POCKET_META[fromP] ? fromP : 'lifestyle',
+                        toPocket: POCKET_META[toP] ? toP : 'savings',
+                        category: String(t.category || ''),
+                        title: String(t.title || t.note || 'รายการ'),
+                        note: String(t.note || ''),
+                        amount: Math.max(0, Number(t.amount) || 0),
+                        date: String(t.date || `${monthKey}-01`),
+                        billId: t.billId ? String(t.billId) : undefined,
+                        isSalaryReceipt: Boolean(t.isSalaryReceipt),
+                        borrowedFrom: t.borrowedFrom ? String(t.borrowedFrom) : ''
+                    };
+                })
+                : [];
+
+            return {
+                monthKey,
+                salaryReceived: Boolean(rawRec.salaryReceived),
+                salaryAmount: Number.isFinite(Number(rawRec.salaryAmount)) && Number(rawRec.salaryAmount) >= 0
+                    ? Number(rawRec.salaryAmount)
+                    : 19500,
+                ratios,
+                transactions,
+                bills,
+                rolloverDone: Boolean(rawRec.rolloverDone),
+                deficitResolved: Boolean(rawRec.deficitResolved)
+            };
+        }
+
+        function sanitizeState(rawObj) {
+            const fallback = getDefaultState();
+            if (!rawObj || typeof rawObj !== 'object') return fallback;
+
+            const selectedMonth = typeof rawObj.selectedMonth === 'string' && /^\d{4}-\d{2}$/.test(rawObj.selectedMonth)
+                ? rawObj.selectedMonth
+                : fallback.selectedMonth;
+
+            const monthsData = {};
+            if (rawObj.monthsData && typeof rawObj.monthsData === 'object') {
+                Object.keys(rawObj.monthsData).forEach(mKey => {
+                    if (/^\d{4}-\d{2}$/.test(mKey)) {
+                        monthsData[mKey] = sanitizeMonthRecord(mKey, rawObj.monthsData[mKey]);
+                    }
+                });
+            }
+
+            if (!monthsData[selectedMonth]) {
+                monthsData[selectedMonth] = fallback.monthsData[selectedMonth] || createEmptyMonthRecord(selectedMonth);
+            }
+
+            const goals = Array.isArray(rawObj.goals)
+                ? rawObj.goals.filter(g => g && typeof g === 'object').map((g, idx) => ({
+                    id: String(g.id || `g_${idx}`),
+                    emoji: String(g.emoji || '🎯'),
+                    title: String(g.title || 'เป้าหมายเงินออม'),
+                    target: Math.max(1, Number(g.target) || 1000),
+                    baselineSaved: Math.max(0, Number(g.baselineSaved ?? g.saved) || 0)
+                }))
+                : fallback.goals;
+
+            const rawCfg = rawObj.sheetsConfig && typeof rawObj.sheetsConfig === 'object' ? rawObj.sheetsConfig : {};
+            const sheetsConfig = {
+                spreadsheetId: String(rawCfg.spreadsheetId || DEFAULT_SHEET_ID).trim() || DEFAULT_SHEET_ID,
+                webAppUrl: String(rawCfg.webAppUrl || DEFAULT_WEB_APP_URL).trim() || DEFAULT_WEB_APP_URL,
+                autoSync: rawCfg.autoSync !== false,
+                lastSyncAt: rawCfg.lastSyncAt || null,
+                lastStatus: ['pending', 'synced', 'failed'].includes(rawCfg.lastStatus) ? rawCfg.lastStatus : 'synced',
+                lastMessage: String(rawCfg.lastMessage || 'พร้อมซิงก์ข้อมูลไปยัง Google Sheets')
+            };
+
+            const syncQueue = Array.isArray(rawObj.syncQueue)
+                ? rawObj.syncQueue.filter(q => q && typeof q === 'object').map(q => ({
+                    id: String(q.id || `q_${Math.random().toString(36).slice(2, 8)}`),
+                    eventType: String(q.eventType || 'sync'),
+                    summary: String(q.summary || 'รายการซิงก์'),
+                    timestamp: String(q.timestamp || new Date().toISOString()),
+                    status: ['pending', 'synced', 'failed'].includes(q.status) ? q.status : 'pending',
+                    error: q.error ? String(q.error) : null,
+                    payload: q.payload || null
+                }))
+                : [];
+
+            return {
+                selectedMonth,
+                savingsLocked: rawObj.savingsLocked !== false,
+                monthsData,
+                goals,
+                sheetsConfig,
+                syncQueue
+            };
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    return sanitizeState(JSON.parse(raw));
+                }
+            } catch (err) {
+                console.warn('Safe localStorage fallback:', err);
+            }
+            return getDefaultState();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (err) {
+                console.warn('Safe localStorage write fallback:', err);
+            }
+        }
+
+        let state = loadState();
+        let currentTxType = 'expense';
+        let selectedTxPocket = 'daily';
+        let selectedTxCategory = '🍜 อาหาร/กาแฟ';
+
+        // ==================== ตัวช่วยจัดการเดือนและคำนวณยอดรายเดือน ====================
+        function getPrevMonthKey(monthKey) {
+            try {
+                const parts = monthKey.split('-');
+                let y = Number(parts[0]);
+                let m = Number(parts[1]) - 1;
+                if (m < 1) {
+                    m = 12;
+                    y -= 1;
+                }
+                return `${y}-${String(m).padStart(2, '0')}`;
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function getLatestKnownBillTemplates() {
+            const keys = Object.keys(state.monthsData || {}).sort();
+            for (let i = keys.length - 1; i >= 0; i--) {
+                const rec = state.monthsData[keys[i]];
+                if (rec && Array.isArray(rec.bills) && rec.bills.length > 0) {
+                    return rec.bills.map(b => ({ name: b.name, amount: b.amount, dueDay: b.dueDay }));
+                }
+            }
+            return DEFAULT_BILL_TEMPLATES;
+        }
+
+        function ensureMonthRecord(monthKey) {
+            if (!state.monthsData[monthKey]) {
+                const prevKey = getPrevMonthKey(monthKey);
+                const prevRec = state.monthsData[prevKey];
+                const templateBills = prevRec && Array.isArray(prevRec.bills) && prevRec.bills.length > 0
+                    ? prevRec.bills.map(b => ({ name: b.name, amount: b.amount, dueDay: b.dueDay }))
+                    : getLatestKnownBillTemplates();
+                state.monthsData[monthKey] = createEmptyMonthRecord(monthKey, templateBills);
+                saveState();
+            }
+            return state.monthsData[monthKey];
+        }
+
+        function formatThaiMonth(monthKey) {
+            try {
+                const parts = (monthKey || getInitialMonthKey()).split('-');
+                const yr = Number(parts[0]) || 2026;
+                const moIdx = (Number(parts[1]) || 12) - 1;
+                return new Date(yr, moIdx, 1).toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
+            } catch (e) {
+                return monthKey;
+            }
+        }
+
+        function formatTHB(num) {
+            try {
+                const n = Number(num);
+                if (!Number.isFinite(n)) return '฿0';
+                return '฿' + Math.round(n).toLocaleString('th-TH');
+            } catch (e) {
+                return '฿0';
+            }
+        }
+
+        // คำนวณยอดเฉพาะของเดือนที่กำหนด (แยกขาดระหว่างเดือน)
+        function calculateMonthPocketStats(monthKey) {
+            const rec = ensureMonthRecord(monthKey);
+            const stats = {
+                savings: { baseBudget: 0, extraIncome: 0, transferIn: 0, transferOut: 0, totalBudget: 0, spent: 0, remaining: 0 },
+                daily: { baseBudget: 0, extraIncome: 0, transferIn: 0, transferOut: 0, totalBudget: 0, spent: 0, remaining: 0 },
+                fixed: { baseBudget: 0, extraIncome: 0, transferIn: 0, transferOut: 0, totalBudget: 0, spent: 0, remaining: 0 },
+                lifestyle: { baseBudget: 0, extraIncome: 0, transferIn: 0, transferOut: 0, totalBudget: 0, spent: 0, remaining: 0 }
+            };
+
+            const activeSalary = rec.salaryReceived ? Math.max(0, Number(rec.salaryAmount) || 0) : 0;
+
+            ['savings', 'daily', 'fixed', 'lifestyle'].forEach(key => {
+                const pct = Math.max(0, Number(rec.ratios[key]) || 0);
+                stats[key].baseBudget = (activeSalary * pct) / 100;
+            });
+
+            let extraIncomeTotal = 0;
+
+            (rec.transactions || []).forEach(tx => {
+                if (!tx || tx.isSalaryReceipt) return;
+                const amt = Math.max(0, Number(tx.amount) || 0);
+
+                if (tx.type === 'income') {
+                    if (stats[tx.pocketKey]) {
+                        stats[tx.pocketKey].extraIncome += amt;
+                        extraIncomeTotal += amt;
+                    }
+                } else if (tx.type === 'expense') {
+                    if (stats[tx.pocketKey]) {
+                        stats[tx.pocketKey].spent += amt;
+                    }
+                } else if (tx.type === 'transfer') {
+                    if (stats[tx.fromPocket]) stats[tx.fromPocket].transferOut += amt;
+                    if (stats[tx.toPocket]) stats[tx.toPocket].transferIn += amt;
+                } else if (tx.type === 'deficit_cover') {
+                    // การหักโปะยอดติดลบเดือนก่อนออกจากกระเป๋าของเดือนปัจจุบัน (เช่น lifestyle)
+                    if (tx.pocketKey && stats[tx.pocketKey]) {
+                        stats[tx.pocketKey].spent += amt;
+                    }
+                }
+            });
+
+            ['savings', 'daily', 'fixed', 'lifestyle'].forEach(key => {
+                const s = stats[key];
+                s.totalBudget = s.baseBudget + s.extraIncome + s.transferIn - s.transferOut;
+                s.remaining = s.totalBudget - s.spent;
+            });
+
+            return {
+                ...stats,
+                salaryReceived: rec.salaryReceived,
+                salaryAmount: rec.salaryAmount,
+                activeSalary,
+                extraIncomeTotal,
+                totalIncome: activeSalary + extraIncomeTotal
+            };
+        }
+
+        // คำนวณเงินออมสะสมรวมทุกเดือน (กระเป๋าที่ 1 สะสมต่อเนื่องข้ามเดือน)
+        function calculateCumulativeSavings() {
+            let totalSavingsAllMonths = 0;
+            Object.keys(state.monthsData || {}).forEach(mKey => {
+                const mStats = calculateMonthPocketStats(mKey);
+                totalSavingsAllMonths += mStats.savings.remaining;
+            });
+            return totalSavingsAllMonths;
+        }
+
+        function getRemainingDaysForSelectedMonth() {
+            try {
+                const now = new Date();
+                const parts = (state.selectedMonth || getInitialMonthKey()).split('-');
+                const selYear = Number(parts[0]) || now.getFullYear();
+                const selMonthIdx = (Number(parts[1]) || (now.getMonth() + 1)) - 1;
+                const lastDayOfSelMonth = new Date(selYear, selMonthIdx + 1, 0).getDate();
+
+                if (selYear === now.getFullYear() && selMonthIdx === now.getMonth()) {
+                    return Math.max(1, lastDayOfSelMonth - now.getDate() + 1);
+                }
+                const selectedStart = new Date(selYear, selMonthIdx, 1);
+                const currentStart = new Date(now.getFullYear(), now.getMonth(), 1);
+                if (selectedStart > currentStart) {
+                    return Math.max(1, lastDayOfSelMonth);
+                }
+                return 1;
+            } catch (e) {
+                return 1;
+            }
+        }
+
+        // ==================== รับเงินเดือนเข้ากระเป๋า & จัดการยอดติดลบเดือนก่อน ====================
+        function updateReceiveSalaryButtonLabel() {
+            const input = document.getElementById('banner-salary-input');
+            const btn = document.getElementById('btn-receive-salary');
+            if (!input || !btn) return;
+            const val = Math.max(0, Number(input.value) || 0);
+            btn.textContent = `💰 รับเงินเดือนเข้ากระเป๋า (${val.toLocaleString('th-TH')} ฿)`;
+        }
+
+        function handleReceiveSalaryFromBanner() {
+            const rec = ensureMonthRecord(state.selectedMonth);
+            const input = document.getElementById('banner-salary-input');
+            const salaryVal = Math.max(0, Number(input ? input.value : rec.salaryAmount) || 0);
+
+            if (salaryVal <= 0) {
+                showToast('⚠️ กรุณาระบุยอดเงินเดือนมากกว่า 0 บาท', 'error');
+                return;
+            }
+
+            rec.salaryAmount = salaryVal;
+            rec.salaryReceived = true;
+
+            const r = rec.ratios;
+            const sAmt = Math.round((salaryVal * r.savings) / 100);
+            const dAmt = Math.round((salaryVal * r.daily) / 100);
+            const fAmt = Math.round((salaryVal * r.fixed) / 100);
+            const lAmt = Math.round((salaryVal * r.lifestyle) / 100);
+
+            const todayStr = new Date().toISOString().split('T')[0];
+            const txDate = todayStr.startsWith(rec.monthKey) ? todayStr : `${rec.monthKey}-01`;
+
+            // ลบรายการรับเงินเดือนเก่าของเดือนนี้ถ้ามี เพื่อไม่ให้ซ้ำ
+            rec.transactions = rec.transactions.filter(t => !t.isSalaryReceipt);
+
+            const salaryTx = {
+                id: `tx_sal_${rec.monthKey}_${Date.now()}`,
+                type: 'income',
+                pocketKey: 'all',
+                category: 'เงินเดือน',
+                title: 'รับเงินเดือนเข้า 4 กระเป๋า',
+                amount: salaryVal,
+                date: txDate,
+                note: `แบ่งตามสูตร ${r.savings}/${r.daily}/${r.fixed}/${r.lifestyle} (ออม ${formatTHB(sAmt)} / รายวัน ${formatTHB(dAmt)} / คงที่ ${formatTHB(fAmt)} / รางวัล ${formatTHB(lAmt)})`,
+                isSalaryReceipt: true
+            };
+            rec.transactions.unshift(salaryTx);
+
+            saveState();
+            renderAll();
+            showToast(`🎉 รับเงินเดือน ${formatTHB(salaryVal)} เข้า 4 กระเป๋าของเดือน${formatThaiMonth(rec.monthKey)}แล้ว!`, 'success');
+            postPayloadWithNoCors(buildSyncPayload('receive_salary', salaryTx));
+        }
+
+        function checkPreviousMonthDeficit(currentMonthKey) {
+            const currentRec = ensureMonthRecord(currentMonthKey);
+            if (currentRec.deficitResolved) return null;
+
+            const prevKey = getPrevMonthKey(currentMonthKey);
+            const prevRec = state.monthsData[prevKey];
+            if (!prevRec || !prevRec.salaryReceived) return null;
+
+            const prevStats = calculateMonthPocketStats(prevKey);
+            const deficitPockets = [];
+            let totalDeficit = 0;
+
+            ['daily', 'fixed', 'lifestyle'].forEach(k => {
+                if (prevStats[k].remaining < 0) {
+                    const overAmt = Math.abs(prevStats[k].remaining);
+                    totalDeficit += overAmt;
+                    deficitPockets.push({
+                        key: k,
+                        shortName: POCKET_META[k].shortName,
+                        amount: overAmt
+                    });
+                }
+            });
+
+            if (totalDeficit <= 0) return null;
+
+            return {
+                prevKey,
+                prevMonthName: formatThaiMonth(prevKey),
+                totalDeficit,
+                deficitPockets
+            };
+        }
+
+        function resolvePreviousDeficit(mode) {
+            const currentRec = ensureMonthRecord(state.selectedMonth);
+            const info = checkPreviousMonthDeficit(state.selectedMonth);
+            if (!info) {
+                currentRec.deficitResolved = true;
+                saveState();
+                renderAll();
+                return;
+            }
+
+            const todayStr = new Date().toISOString().split('T')[0];
+            const txDate = todayStr.startsWith(currentRec.monthKey) ? todayStr : `${currentRec.monthKey}-01`;
+            let coverTx = null;
+
+            if (mode === 'fresh_start') {
+                currentRec.deficitResolved = true;
+                coverTx = {
+                    id: `tx_def_fresh_${Date.now()}`,
+                    type: 'deficit_cover',
+                    pocketKey: 'none',
+                    category: 'เริ่มใหม่แบบคลีน',
+                    title: `เริ่มใหม่แบบคลีน (ไม่หักยอดติดลบเดือน${info.prevMonthName})`,
+                    amount: 0,
+                    date: txDate,
+                    note: `คงยอดติดลบ ${formatTHB(info.totalDeficit)} ไว้เป็นสถิติในเดือน ${info.prevKey} เท่านั้น`
+                };
+                currentRec.transactions.unshift(coverTx);
+                showToast('🌱 เลือกเริ่มใหม่แบบคลีนแล้ว งบเดือนใหม่เต็ม 100% ไม่ถูกหัก!', 'success');
+            } else if (mode === 'cover_from_lifestyle') {
+                currentRec.deficitResolved = true;
+                coverTx = {
+                    id: `tx_def_life_${Date.now()}`,
+                    type: 'deficit_cover',
+                    pocketKey: 'lifestyle',
+                    category: 'ชดเชยยอดติดลบเดือนก่อน',
+                    title: `หักโปะยอดติดลบเดือน${info.prevMonthName} จากรางวัลชีวิต`,
+                    amount: info.totalDeficit,
+                    date: txDate,
+                    note: `ชดเชยยอดเกินงบของเดือน ${info.prevKey}`
+                };
+                currentRec.transactions.unshift(coverTx);
+                showToast(`🎁 หักโปะยอดติดลบ ${formatTHB(info.totalDeficit)} จากกระเป๋ารางวัลชีวิต (10%) แล้ว`, 'info');
+            } else if (mode === 'cover_from_savings') {
+                currentRec.deficitResolved = true;
+                coverTx = {
+                    id: `tx_def_sav_${Date.now()}`,
+                    type: 'deficit_cover',
+                    pocketKey: 'savings',
+                    category: 'ชดเชยยอดติดลบเดือนก่อน',
+                    title: `หักโปะยอดติดลบเดือน${info.prevMonthName} จากเงินออมสะสม`,
+                    amount: info.totalDeficit,
+                    date: txDate,
+                    note: `ดึงเงินออมสะสมมาปิดยอดเกินงบของเดือน ${info.prevKey}`
+                };
+                currentRec.transactions.unshift(coverTx);
+                showToast(`🐷 หักโปะยอดติดลบ ${formatTHB(info.totalDeficit)} จากเงินออมสะสมแล้ว`, 'info');
+            }
+
+            saveState();
+            renderAll();
+            postPayloadWithNoCors(buildSyncPayload('deficit_cover', coverTx));
+        }
+
+        // ==================== Google Sheets Sync (CORS-safe no-cors + Queue) ====================
+        function buildSyncPayload(eventType, transactionDetail = null) {
+            const monthKey = state.selectedMonth;
+            const rec = ensureMonthRecord(monthKey);
+            const stats = calculateMonthPocketStats(monthKey);
+            const cumulativeSavings = calculateCumulativeSavings();
+
+            const pocketsSnapshot = ['savings', 'daily', 'fixed', 'lifestyle'].map(key => {
+                const meta = POCKET_META[key];
+                const s = stats[key];
+                return {
+                    key,
+                    name: meta.name,
+                    shortName: meta.shortName,
+                    ratio: Number(rec.ratios[key] || 0),
+                    allocated: s.totalBudget,
+                    spent: s.spent,
+                    remaining: s.remaining,
+                    cumulativeSavings: key === 'savings' ? cumulativeSavings : null,
+                    locked: key === 'savings' ? Boolean(state.savingsLocked) : false
+                };
+            });
+
+            const billsSnapshot = (rec.bills || []).map(b => ({
+                id: b.id,
+                name: b.name,
+                amount: Number(b.amount || 0),
+                dueDay: Number(b.dueDay || 1),
+                paid: Boolean(b.paid)
+            }));
+
+            const goalSnapshot = (state.goals || []).map(g => {
+                const totalSavedForGoal = cumulativeSavings + (Number(g.baselineSaved) || 0);
+                const target = Math.max(1, Number(g.target) || 1);
+                return {
+                    id: g.id,
+                    emoji: g.emoji,
+                    title: g.title,
+                    targetAmount: Number(g.target || 0),
+                    savedAmount: totalSavedForGoal,
+                    progressPct: Math.min(100, Math.round((totalSavedForGoal / target) * 100))
+                };
+            });
+
+            const txFormatted = transactionDetail ? {
+                id: transactionDetail.id || '',
+                type: transactionDetail.type || '',
+                pocketKey: transactionDetail.pocketKey || transactionDetail.fromPocket || '',
+                pocketName: transactionDetail.pocketKey === 'all'
+                    ? 'ทั้ง 4 กระเป๋า'
+                    : (POCKET_META[transactionDetail.pocketKey] ? POCKET_META[transactionDetail.pocketKey].shortName : ''),
+                category: transactionDetail.category || '',
+                title: transactionDetail.title || transactionDetail.note || '',
+                amount: Number(transactionDetail.amount || 0),
+                date: transactionDetail.date || '',
+                note: transactionDetail.note || '',
+                borrowedFrom: transactionDetail.fromPocket || ''
+            } : null;
+
+            return {
+                spreadsheetId: (state.sheetsConfig && state.sheetsConfig.spreadsheetId) || DEFAULT_SHEET_ID,
+                eventType,
+                timestamp: new Date().toISOString(),
+                monthKey,
+                salaryReceived: Boolean(rec.salaryReceived),
+                salary: rec.salaryReceived ? Number(rec.salaryAmount || 0) : 0,
+                ratios: Object.assign({}, rec.ratios),
+                pocketsSnapshot,
+                cumulativeSavings,
+                transactionDetail: txFormatted,
+                billsSnapshot,
+                goalSnapshot,
+                fullState: {
+                    selectedMonth: state.selectedMonth,
+                    savingsLocked: Boolean(state.savingsLocked),
+                    cumulativeSavings,
+                    currentMonth: rec,
+                    allMonthsKeys: Object.keys(state.monthsData || {}),
+                    goals: state.goals
+                }
+            };
+        }
+
+        function summarizePayloadForQueue(payload) {
+            if (!payload) return 'รายการซิงก์';
+            const mTag = `[${payload.monthKey}]`;
+            if (payload.eventType === 'test_sync') return `${mTag} 📡 ทดสอบส่งข้อมูล`;
+            if (payload.eventType === 'receive_salary') return `${mTag} 💰 รับเงินเดือน (${formatTHB(payload.salary)})`;
+            if (payload.eventType === 'manual_sync') return `${mTag} ☁️ ซิงก์สแนปช็อตทันที`;
+            if (payload.transactionDetail && payload.transactionDetail.title) {
+                return `${mTag} ${payload.transactionDetail.title} (${formatTHB(payload.transactionDetail.amount)})`;
+            }
+            return `${mTag} 📌 ${payload.eventType}`;
+        }
+
+        async function postPayloadWithNoCors(payload, queueId = null, forceSend = false) {
+            try {
+                const cfg = state.sheetsConfig || {
+                    spreadsheetId: DEFAULT_SHEET_ID,
+                    webAppUrl: DEFAULT_WEB_APP_URL,
+                    autoSync: true
+                };
+
+                if (!forceSend && !cfg.autoSync && payload.eventType !== 'test_sync' && payload.eventType !== 'manual_sync') {
+                    return;
+                }
+
+                const entryId = queueId || ('q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+                let item = state.syncQueue.find(q => q.id === entryId);
+
+                if (!item) {
+                    item = {
+                        id: entryId,
+                        eventType: payload.eventType,
+                        summary: summarizePayloadForQueue(payload),
+                        timestamp: payload.timestamp || new Date().toISOString(),
+                        status: 'pending',
+                        error: null,
+                        payload
+                    };
+                    state.syncQueue.unshift(item);
+                    if (state.syncQueue.length > 35) state.syncQueue.length = 35;
+                } else {
+                    item.status = 'pending';
+                    item.error = null;
+                }
+
+                cfg.lastStatus = 'pending';
+                cfg.lastMessage = `กำลังส่งข้อมูล (${payload.eventType})...`;
+                saveState();
+                renderSheetsUI();
+
+                const targetUrl = String(cfg.webAppUrl || DEFAULT_WEB_APP_URL).trim();
+                if (!targetUrl) throw new Error('ไม่พบ Web App URL');
+
+                await fetch(targetUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+
+                item.status = 'synced';
+                item.error = null;
+                cfg.lastStatus = 'synced';
+                cfg.lastSyncAt = new Date().toISOString();
+                cfg.lastMessage = `ซิงก์สำเร็จ (${payload.eventType})`;
+                saveState();
+                renderSheetsUI();
+            } catch (err) {
+                const errMsg = err && err.message ? String(err.message) : 'ส่งข้อมูลไม่สำเร็จ';
+                if (state.sheetsConfig) {
+                    state.sheetsConfig.lastStatus = 'failed';
+                    state.sheetsConfig.lastMessage = errMsg;
+                }
+                const targetItem = state.syncQueue.find(q => q.id === queueId) || state.syncQueue[0];
+                if (targetItem) {
+                    targetItem.status = 'failed';
+                    targetItem.error = errMsg;
+                }
+                saveState();
+                renderSheetsUI();
+            }
+        }
+
+        async function testSheetsConnection() {
+            const payload = buildSyncPayload('test_sync', {
+                id: 'ping_' + Date.now(),
+                type: 'test_sync',
+                pocketKey: 'savings',
+                category: 'ทดสอบระบบ',
+                title: 'ทดสอบส่งข้อมูลจากเว็บแอปกระเป๋าออมเงิน',
+                amount: 0,
+                date: new Date().toISOString().split('T')[0],
+                note: 'ตรวจสอบการเชื่อมต่อ Google Sheets'
+            });
+            await postPayloadWithNoCors(payload, null, true);
+            if (state.sheetsConfig.lastStatus === 'synced') {
+                showToast('📡 ส่งข้อมูลทดสอบไปยัง Google Sheets แล้ว', 'success');
+            } else {
+                showToast('⚠️ ส่งข้อมูลทดสอบไม่สำเร็จ เก็บไว้ในคิว failed แล้ว', 'error');
+            }
+        }
+
+        async function syncFullSnapshotToSheets(eventType = 'manual_sync') {
+            const payload = buildSyncPayload(eventType, null);
+            await postPayloadWithNoCors(payload, null, true);
+            if (state.sheetsConfig.lastStatus === 'synced') {
+                showToast('☁️ ซิงก์สแนปช็อตข้อมูลลง Google Sheets แล้ว', 'success');
+            } else {
+                showToast('⚠️ ซิงก์ไม่สำเร็จ เก็บไว้ในคิวเพื่อลองส่งใหม่', 'error');
+            }
+        }
+
+        async function retryQueuedSyncs() {
+            const pendingList = state.syncQueue
+                .filter(q => q.status === 'failed' || q.status === 'pending')
+                .slice()
+                .reverse();
+
+            if (pendingList.length === 0) {
+                showToast('✨ ไม่มีรายการค้างส่งในคิว', 'info');
+                return;
+            }
+
+            for (const qItem of pendingList) {
+                if (qItem.payload) {
+                    await postPayloadWithNoCors(qItem.payload, qItem.id, true);
+                }
+            }
+            showToast('🔁 ประมวลผลคิวที่รอซิงก์เรียบร้อยแล้ว', 'success');
+        }
+
+        async function retrySingleQueueItem(queueId) {
+            const qItem = state.syncQueue.find(q => q.id === queueId);
+            if (!qItem || !qItem.payload) return;
+            await postPayloadWithNoCors(qItem.payload, qItem.id, true);
+        }
+
+        function clearSyncedQueueItems() {
+            state.syncQueue = state.syncQueue.filter(q => q.status !== 'synced');
+            saveState();
+            renderSheetsUI();
+            showToast('🧹 ล้างรายการที่ synced แล้วเรียบร้อย', 'info');
+        }
+
+        function renderSheetsUI() {
+            try {
+                const cfg = state.sheetsConfig || {};
+                const dot = document.getElementById('sheets-status-dot');
+                const inlineBadge = document.getElementById('sheets-inline-badge');
+                const inlineSub = document.getElementById('sheets-inline-sub');
+                const queuePill = document.getElementById('sheets-queue-pill');
+                const modalBadge = document.getElementById('sheets-modal-badge');
+                const qList = document.getElementById('sheets-queue-list');
+
+                const failedOrPendingCount = (state.syncQueue || []).filter(q => q.status === 'failed' || q.status === 'pending').length;
+
+                if (queuePill) {
+                    if (failedOrPendingCount > 0) {
+                        queuePill.textContent = `คิวรอส่ง ${failedOrPendingCount}`;
+                        queuePill.classList.remove('hidden');
+                    } else {
+                        queuePill.classList.add('hidden');
+                    }
+                }
+
+                let badgeText = 'synced';
+                let badgeClass = 'bg-emerald-100 text-emerald-700';
+                let dotClass = 'bg-emerald-500';
+
+                if (cfg.lastStatus === 'pending') {
+                    badgeText = 'pending';
+                    badgeClass = 'bg-sky-100 text-sky-700';
+                    dotClass = 'bg-sky-500 animate-ping';
+                } else if (cfg.lastStatus === 'failed' || failedOrPendingCount > 0) {
+                    badgeText = 'failed';
+                    badgeClass = 'bg-rose-100 text-rose-700';
+                    dotClass = 'bg-rose-500';
+                }
+
+                if (dot) dot.className = `w-2.5 h-2.5 rounded-full ${dotClass}`;
+                if (inlineBadge) {
+                    inlineBadge.textContent = `${badgeText} • ${cfg.autoSync ? 'Auto' : 'Manual'}`;
+                    inlineBadge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${badgeClass}`;
+                }
+                if (modalBadge) {
+                    modalBadge.textContent = badgeText;
+                    modalBadge.className = `font-semibold px-2.5 py-1 rounded-full ${badgeClass}`;
+                }
+                if (inlineSub) {
+                    const syncTime = cfg.lastSyncAt
+                        ? new Date(cfg.lastSyncAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+                        : 'ยังไม่เคยซิงก์';
+                    inlineSub.textContent = `Sheet ID: ${cfg.spreadsheetId || DEFAULT_SHEET_ID} • ล่าสุด: ${syncTime}`;
+                }
+
+                if (qList) {
+                    qList.innerHTML = '';
+                    if (!state.syncQueue || state.syncQueue.length === 0) {
+                        qList.innerHTML = `<p class="text-xs text-stone-400 text-center py-4">ยังไม่มีประวัติการส่งข้อมูล</p>`;
+                    } else {
+                        state.syncQueue.slice(0, 15).forEach(item => {
+                            const row = document.createElement('div');
+                            row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-stone-50 border border-stone-100 text-xs';
+                            let statusTag = '';
+                            if (item.status === 'synced') {
+                                statusTag = '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">synced</span>';
+                            } else if (item.status === 'pending') {
+                                statusTag = '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 font-semibold">pending</span>';
+                            } else {
+                                statusTag = '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold">failed</span>';
+                            }
+
+                            const timeLabel = (() => {
+                                try { return new Date(item.timestamp).toLocaleTimeString('th-TH'); } catch (e) { return ''; }
+                            })();
+
+                            row.innerHTML = `
+                                <div class="min-w-0">
+                                    <p class="font-medium text-stone-800 truncate">${item.summary}</p>
+                                    <p class="text-[10px] text-stone-400">${item.eventType} • ${timeLabel}${item.error ? ' • ' + item.error : ''}</p>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    ${statusTag}
+                                    ${item.status === 'failed' ? `<button type="button" onclick="retrySingleQueueItem('${item.id}')" class="text-[11px] font-semibold text-rose-600 hover:underline">ลองใหม่</button>` : ''}
+                                </div>
+                            `;
+                            qList.appendChild(row);
+                        });
+                    }
+                }
+            } catch (err) {
+                console.warn('renderSheetsUI error:', err);
+            }
+        }
+
+        function openSheetsModal() {
+            const cfg = state.sheetsConfig || {};
+            document.getElementById('sheets-id-input').value = cfg.spreadsheetId || DEFAULT_SHEET_ID;
+            document.getElementById('sheets-url-input').value = cfg.webAppUrl || DEFAULT_WEB_APP_URL;
+            document.getElementById('sheets-auto-sync').checked = cfg.autoSync !== false;
+            document.getElementById('apps-script-code-box').textContent = GOOGLE_APPS_SCRIPT_CODE;
+            renderSheetsUI();
+            openModal('sheets-modal');
+        }
+
+        function handleSaveSheetsConfig(e) {
+            e.preventDefault();
+            state.sheetsConfig = Object.assign({}, state.sheetsConfig, {
+                spreadsheetId: document.getElementById('sheets-id-input').value.trim() || DEFAULT_SHEET_ID,
+                webAppUrl: document.getElementById('sheets-url-input').value.trim() || DEFAULT_WEB_APP_URL,
+                autoSync: Boolean(document.getElementById('sheets-auto-sync').checked)
+            });
+            saveState();
+            renderSheetsUI();
+            showToast('💾 บันทึกการตั้งค่า Google Sheets แล้ว', 'success');
+        }
+
+        function copyAppsScriptCode() {
+            const textarea = document.createElement('textarea');
+            textarea.value = GOOGLE_APPS_SCRIPT_CODE;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('📋 คัดลอกโค้ด Code.gs เรียบร้อยแล้ว', 'success');
+            } catch (err) {
+                showToast('⚠️ กรุณาคัดลอกข้อความในกล่องโค้ดด้วยตนเอง', 'info');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // ==================== สลับเดือน & Render ส่วนหัว / แบนเนอร์รับเงินเดือน / Deficit ====================
+        function handleMonthChange(val) {
+            if (val && /^\d{4}-\d{2}$/.test(val)) {
+                state.selectedMonth = val;
+                ensureMonthRecord(val);
+                saveState();
+                renderAll();
+            }
+        }
+
+        function shiftSelectedMonth(delta) {
+            const parts = (state.selectedMonth || getInitialMonthKey()).split('-');
+            let y = Number(parts[0]) || 2026;
+            let m = (Number(parts[1]) || 12) + delta;
+            while (m > 12) { m -= 12; y += 1; }
+            while (m < 1) { m += 12; y -= 1; }
+            const nextKey = `${y}-${String(m).padStart(2, '0')}`;
+            handleMonthChange(nextKey);
+        }
+
+        function renderHeaderAndBanners(rec, stats) {
+            const monthInput = document.getElementById('selected-month-input');
+            if (monthInput && monthInput.value !== state.selectedMonth) {
+                monthInput.value = state.selectedMonth;
+            }
+
+            const thaiMonthName = formatThaiMonth(state.selectedMonth);
+            document.getElementById('current-month-label').textContent = thaiMonthName;
+            document.getElementById('pockets-section-month').textContent = thaiMonthName;
+
+            // 1. แบนเนอร์รับเงินเดือนเข้ากระเป๋า
+            const receiveBanner = document.getElementById('receive-salary-banner');
+            const salaryStatusPill = document.getElementById('salary-status-pill');
+            if (!rec.salaryReceived) {
+                receiveBanner.classList.remove('hidden');
+                document.getElementById('banner-month-name').textContent = thaiMonthName;
+                const bannerInput = document.getElementById('banner-salary-input');
+                if (bannerInput && document.activeElement !== bannerInput) {
+                    bannerInput.value = rec.salaryAmount || 19500;
+                }
+                updateReceiveSalaryButtonLabel();
+
+                salaryStatusPill.className = 'inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+                salaryStatusPill.textContent = '⏳ รอรับเงินเดือนเข้ากระเป๋า';
+            } else {
+                receiveBanner.classList.add('hidden');
+                salaryStatusPill.className = 'inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
+                salaryStatusPill.textContent = '✅ รับเงินเดือนแล้ว';
+            }
+
+            // 2. การ์ดจัดการยอดติดลบจากเดือนก่อน
+            const deficitCard = document.getElementById('deficit-resolution-card');
+            const deficitInfo = checkPreviousMonthDeficit(state.selectedMonth);
+            if (deficitInfo) {
+                deficitCard.classList.remove('hidden');
+                document.getElementById('deficit-prev-month-label').textContent = `(${deficitInfo.prevMonthName})`;
+                document.getElementById('deficit-total-amount').textContent = formatTHB(deficitInfo.totalDeficit);
+                document.getElementById('deficit-breakdown-text').textContent = deficitInfo.deficitPockets
+                    .map(p => `${p.shortName} -${formatTHB(p.amount)}`)
+                    .join(', ');
+            } else {
+                deficitCard.classList.add('hidden');
+            }
+
+            // 3. ภาพรวมรายรับประจำเดือน
+            document.getElementById('total-income-display').textContent = formatTHB(stats.totalIncome);
+            const extraBadge = document.getElementById('extra-income-badge');
+            if (stats.extraIncomeTotal > 0) {
+                extraBadge.textContent = `+รายรับเสริม ${formatTHB(stats.extraIncomeTotal)}`;
+                extraBadge.classList.remove('hidden');
+            } else {
+                extraBadge.classList.add('hidden');
+            }
+
+            const totalRemainingMonth = ['savings', 'daily', 'fixed', 'lifestyle'].reduce((sum, k) => sum + stats[k].remaining, 0);
+            document.getElementById('total-remaining-display').textContent = formatTHB(totalRemainingMonth);
+
+            const r = rec.ratios;
+            document.getElementById('ratio-text').textContent = `${r.savings} / ${r.daily} / ${r.fixed} / ${r.lifestyle}`;
+            document.getElementById('bar-savings').style.width = `${Math.max(0, Math.min(100, r.savings))}%`;
+            document.getElementById('bar-daily').style.width = `${Math.max(0, Math.min(100, r.daily))}%`;
+            document.getElementById('bar-fixed').style.width = `${Math.max(0, Math.min(100, r.fixed))}%`;
+            document.getElementById('bar-lifestyle').style.width = `${Math.max(0, Math.min(100, r.lifestyle))}%`;
+
+            document.getElementById('legend-savings').textContent = `${r.savings}%`;
+            document.getElementById('legend-daily').textContent = `${r.daily}%`;
+            document.getElementById('legend-fixed').textContent = `${r.fixed}%`;
+            document.getElementById('legend-lifestyle').textContent = `${r.lifestyle}%`;
+
+            // 4. งบใช้ได้ต่อวัน (Safe-to-Spend)
+            const daysLeft = getRemainingDaysForSelectedMonth();
+            const dailyRem = Math.max(0, stats.daily.remaining);
+            const safePerDay = Math.floor(dailyRem / daysLeft);
+
+            document.getElementById('days-left-badge').textContent = `เหลือ ${daysLeft} วัน`;
+            document.getElementById('safe-daily-amount').textContent = formatTHB(safePerDay);
+
+            const adviceEl = document.getElementById('safe-daily-advice');
+            if (!rec.salaryReceived && dailyRem === 0) {
+                adviceEl.textContent = 'กดปุ่ม "💰 รับเงินเดือนเข้ากระเป๋า" ด้านบนเพื่อคำนวณงบกินอยู่รายวันของเดือนนี้';
+            } else if (dailyRem <= 0) {
+                adviceEl.textContent = 'งบจำเป็นรายวันเดือนนี้หมดแล้ว สามารถกด "ยืมข้ามกระเป๋า" จากรางวัลชีวิตมาช่วยได้นะ';
+            } else if (safePerDay >= 200) {
+                adviceEl.textContent = `ยอดเยี่ยม! คงเหลือกระเป๋ารายวัน ${formatTHB(dailyRem)} ใช้ได้สบายๆ วันละ ~${formatTHB(safePerDay)}`;
+            } else {
+                adviceEl.textContent = `คงเหลือกระเป๋ารายวัน ${formatTHB(dailyRem)} แนะนำคุมค่าอาหารไม่ให้เกินวันละ ${formatTHB(safePerDay)}`;
+            }
+        }
+
+        // ==================== Render การ์ด 4 กระเป๋า (สะสมข้ามเดือน vs รีเซ็ตรายเดือน) ====================
+        function renderPockets(rec, stats, cumulativeSavings) {
+            const container = document.getElementById('pockets-grid');
+            if (!container) return;
+            container.innerHTML = '';
+
+            ['savings', 'daily', 'fixed', 'lifestyle'].forEach(key => {
+                const meta = POCKET_META[key];
+                const s = stats[key];
+                const ratio = rec.ratios[key] || 0;
+                const budgetBase = Math.max(1, s.totalBudget);
+                const pct = s.totalBudget <= 0 ? 0 : Math.max(0, Math.min(100, Math.round((s.remaining / budgetBase) * 100)));
+                const isOver = s.remaining < 0;
+
+                const lockBtnHtml = key === 'savings'
+                    ? `<button type="button" onclick="toggleSavingsLock()" class="px-2.5 py-1 rounded-xl text-xs font-medium flex items-center gap-1 transition ${state.savingsLocked ? 'bg-emerald-600 text-white shadow-2xs' : 'bg-white text-emerald-700 border border-emerald-200'}">
+                        <span>${state.savingsLocked ? '🔒 ล็อกอยู่' : '🔓 ปลดล็อก'}</span>
+                       </button>`
+                    : `<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/80 text-stone-500">รีเซ็ตรายเดือน</span>`;
+
+                const balanceSectionHtml = key === 'savings'
+                    ? `
+                        <div class="mt-4">
+                            <p class="text-[11px] text-emerald-700 font-semibold">เงินออมสะสมรวมทุกเดือน</p>
+                            <p class="text-2xl font-bold ${cumulativeSavings < 0 ? 'text-rose-600' : 'text-emerald-800'} mt-0.5">${formatTHB(cumulativeSavings)}</p>
+                            <div class="mt-1.5 px-2.5 py-1.5 rounded-xl bg-white/80 border border-emerald-200/70 flex items-center justify-between text-[11px]">
+                                <span class="text-stone-500">ยอดออมเดือนนี้:</span>
+                                <strong class="${s.remaining < 0 ? 'text-rose-600' : 'text-emerald-700'}">${formatTHB(s.remaining)}</strong>
+                            </div>
+                        </div>
+                    `
+                    : `
+                        <div class="mt-4">
+                            <p class="text-[11px] text-stone-500">คงเหลือใช้ได้ในเดือนนี้</p>
+                            <p class="text-2xl font-bold ${isOver ? 'text-rose-600' : 'text-stone-800'} mt-0.5">${formatTHB(s.remaining)}</p>
+                            <p class="text-[11px] text-stone-500 mt-0.5">
+                                งบเดือนนี้ ${formatTHB(s.totalBudget)} • ใช้ไป ${formatTHB(s.spent)}
+                            </p>
+                        </div>
+                    `;
+
+                const card = document.createElement('div');
+                card.className = `rounded-3xl p-5 border ${meta.borderClass} ${meta.bgLight} card-pastel flex flex-col justify-between`;
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-11 h-11 rounded-2xl bg-white shadow-2xs flex items-center justify-center text-2xl">${meta.icon}</div>
+                                <div>
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${meta.badgeClass}">${ratio}%</span>
+                                    <h3 class="font-bold text-stone-800 text-sm mt-0.5 leading-snug">${meta.name}</h3>
+                                </div>
+                            </div>
+                            ${lockBtnHtml}
+                        </div>
+
+                        ${balanceSectionHtml}
+                    </div>
+
+                    <div class="mt-4">
+                        <div class="flex justify-between text-[11px] font-medium mb-1">
+                            <span class="${isOver ? 'text-rose-600' : meta.textClass}">${isOver ? 'เกินงบเดือนนี้!' : `คงเหลือเดือนนี้ ${pct}%`}</span>
+                            <span class="text-stone-400 truncate max-w-[125px]">จัดสรร ${formatTHB(s.baseBudget)}</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-white/85 rounded-full overflow-hidden p-0.5">
+                            <div class="h-full rounded-full progress-smooth ${isOver ? 'bg-rose-500' : meta.barClass}" style="width: ${pct}%"></div>
+                        </div>
+
+                        <div class="mt-3 pt-2.5 border-t border-black/5 flex items-center justify-between">
+                            <button type="button" onclick="openTransactionModal('expense', '${key}')" class="text-xs font-semibold ${meta.textClass} hover:underline">
+                                + จดรายการ
+                            </button>
+                            <button type="button" onclick="openTransferModal('${key}')" class="text-[11px] text-stone-500 hover:text-stone-800">
+                                ยืม/โอน ⇄
+                            </button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function toggleSavingsLock() {
+            state.savingsLocked = !state.savingsLocked;
+            saveState();
+            renderAll();
+            showToast(
+                state.savingsLocked
+                    ? '🔒 ล็อกกระเป๋าเงินออม (20%) แล้ว ป้องกันการตัดรายจ่ายทั่วไป'
+                    : '🔓 ปลดล็อกกระเป๋าเงินออม (20%) แล้ว',
+                state.savingsLocked ? 'success' : 'info'
+            );
+            postPayloadWithNoCors(buildSyncPayload('toggle_savings_lock'));
+        }
+
+        // ==================== เช็กลิสต์บิลคงที่ประจำเดือน (30%) ====================
+        function renderBills(rec) {
+            const list = document.getElementById('bills-list');
+            if (!list) return;
+            list.innerHTML = '';
+
+            let paidSum = 0;
+            let unpaidSum = 0;
+
+            if (!rec.bills || rec.bills.length === 0) {
+                list.innerHTML = `<p class="text-center text-xs text-stone-400 py-8">ยังไม่มีบิลคงที่ในเดือนนี้ กด "+ เพิ่มบิล" เพื่อเริ่มต้น</p>`;
+            } else {
+                rec.bills.forEach(bill => {
+                    const amt = Number(bill.amount) || 0;
+                    if (bill.paid) paidSum += amt;
+                    else unpaidSum += amt;
+
+                    const row = document.createElement('div');
+                    row.className = `flex items-center justify-between p-3 rounded-2xl border transition ${bill.paid ? 'bg-stone-50/90 border-stone-100' : 'bg-white border-amber-100 hover:border-amber-300'}`;
+                    row.innerHTML = `
+                        <div class="flex items-center gap-3 min-w-0">
+                            <button type="button" onclick="toggleBillPaid('${bill.id}')" class="w-6 h-6 rounded-lg flex items-center justify-center border-2 transition shrink-0 ${bill.paid ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-amber-300 hover:border-amber-500 bg-white'}">
+                                ${bill.paid ? '✓' : ''}
+                            </button>
+                            <div class="min-w-0">
+                                <p class="text-sm font-medium truncate ${bill.paid ? 'line-through text-stone-400' : 'text-stone-800'}">${bill.name}</p>
+                                <p class="text-[11px] text-stone-400">ครบกำหนดวันที่ ${bill.dueDay} ของเดือน</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0 ml-2">
+                            <span class="text-sm font-bold ${bill.paid ? 'text-stone-400' : 'text-amber-700'}">${formatTHB(amt)}</span>
+                            <button type="button" onclick="deleteBill('${bill.id}')" title="ลบบิล" class="text-stone-300 hover:text-rose-500 text-xs p-1">✕</button>
+                        </div>
+                    `;
+                    list.appendChild(row);
+                });
+            }
+
+            document.getElementById('bills-paid-summary').textContent = formatTHB(paidSum);
+            document.getElementById('bills-unpaid-summary').textContent = formatTHB(unpaidSum);
+            document.getElementById('bills-total-summary').textContent = formatTHB(paidSum + unpaidSum);
+        }
+
+        function toggleBillPaid(billId) {
+            const rec = ensureMonthRecord(state.selectedMonth);
+            const bill = rec.bills.find(b => b.id === billId);
+            if (!bill) return;
+
+            bill.paid = !bill.paid;
+            let txDetail = null;
+            const todayStr = new Date().toISOString().split('T')[0];
+            const txDate = todayStr.startsWith(rec.monthKey) ? todayStr : `${rec.monthKey}-05`;
+
+            if (bill.paid) {
+                txDetail = {
+                    id: `tx_bill_${bill.id}_${Date.now()}`,
+                    type: 'expense',
+                    pocketKey: 'fixed',
+                    category: '🏠 ค่าเช่า/บิล',
+                    title: `จ่ายบิล: ${bill.name}`,
+                    amount: Number(bill.amount) || 0,
+                    date: txDate,
+                    note: 'ตัดยอดจากเช็กลิสต์บิลคงที่',
+                    billId: bill.id
+                };
+                rec.transactions.unshift(txDetail);
+                showToast(`✅ จ่าย "${bill.name}" แล้ว ตัดยอดกระเป๋าภาระคงที่ (30%)`, 'success');
+            } else {
+                txDetail = {
+                    id: `tx_refund_${bill.id}_${Date.now()}`,
+                    type: 'refund_bill',
+                    pocketKey: 'fixed',
+                    category: '↩️ คืนยอดบิล',
+                    title: `ยกเลิกจ่ายบิล: ${bill.name}`,
+                    amount: Number(bill.amount) || 0,
+                    date: txDate,
+                    note: 'คืนยอดกลับเข้ากระเป๋าภาระคงที่ (30%)'
+                };
+                rec.transactions = rec.transactions.filter(t => t.billId !== bill.id);
+                showToast(`↩️ ยกเลิกจ่าย "${bill.name}" และคืนเงินเข้ากระเป๋า 30% แล้ว`, 'info');
+            }
+
+            saveState();
+            renderAll();
+            postPayloadWithNoCors(buildSyncPayload('toggle_bill', txDetail));
+        }
+
+        function openAddBillModal() {
+            document.getElementById('bill-name').value = '';
+            document.getElementById('bill-amount').value = '';
+            document.getElementById('bill-due').value = '5';
+            openModal('bill-modal');
+        }
+
+        function handleAddBill(e) {
+            e.preventDefault();
+            const rec = ensureMonthRecord(state.selectedMonth);
+            const name = document.getElementById('bill-name').value.trim();
+            const amount = Number(document.getElementById('bill-amount').value) || 0;
+            const dueDay = Math.min(31, Math.max(1, Number(document.getElementById('bill-due').value) || 1));
+            if (!name || amount <= 0) return;
+
+            rec.bills.push({
+                id: `b_${rec.monthKey}_${Date.now()}`,
+                name,
+                amount,
+                dueDay,
+                paid: false
+            });
+
+            saveState();
+            closeModal('bill-modal');
+            renderAll();
+            showToast(`🧾 เพิ่มบิล "${name}" ในเดือนนี้แล้ว`, 'success');
+            postPayloadWithNoCors(buildSyncPayload('toggle_bill'));
+        }
+
+        function deleteBill(billId) {
+            const rec = ensureMonthRecord(state.selectedMonth);
+            rec.bills = rec.bills.filter(b => b.id !== billId);
+            saveState();
+            renderAll();
+            postPayloadWithNoCors(buildSyncPayload('toggle_bill'));
+        }
+
+        // ==================== เป้าหมายเงินออม (เชื่อมกับเงินออมสะสมรวมทุกเดือน) ====================
+        function renderGoals(rec, stats, cumulativeSavings) {
+            const list = document.getElementById('goals-list');
+            if (!list) return;
+            list.innerHTML = '';
+
+            const monthlyTargetRate = Math.max(1, ((Number(rec.salaryAmount) || 19500) * (Number(rec.ratios.savings) || 20)) / 100);
+            document.getElementById('cumulative-savings-banner-amt').textContent = formatTHB(cumulativeSavings);
+            document.getElementById('this-month-savings-mini').textContent = formatTHB(stats.savings.remaining);
+            document.getElementById('monthly-savings-rate-mini').textContent = formatTHB(monthlyTargetRate);
+
+            if (!state.goals || state.goals.length === 0) {
+                list.innerHTML = `<p class="text-center text-xs text-stone-400 py-8">ยังไม่มีเป้าหมายเงินออม กด "+ สร้างเป้าหมาย" เพื่อเริ่มต้น</p>`;
+                return;
+            }
+
+            state.goals.forEach(goal => {
+                const target = Math.max(1, Number(goal.target) || 1);
+                const baseline = Math.max(0, Number(goal.baselineSaved) || 0);
+                const effectiveSaved = Math.max(0, cumulativeSavings + baseline);
+                const pct = Math.min(100, Math.round((effectiveSaved / target) * 100));
+                const leftAmt = Math.max(0, target - effectiveSaved);
+                const estMonths = Math.ceil(leftAmt / monthlyTargetRate);
+
+                const item = document.createElement('div');
+                item.className = 'p-4 rounded-2xl bg-emerald-50/70 border border-emerald-100 space-y-2.5';
+                item.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="text-2xl bg-white w-10 h-10 rounded-xl flex items-center justify-center shadow-2xs shrink-0">${goal.emoji}</span>
+                            <div class="min-w-0">
+                                <h4 class="text-sm font-bold text-stone-800 truncate">${goal.title}</h4>
+                                <p class="text-[11px] text-emerald-700 font-medium font-sarabun">
+                                    ${leftAmt === 0 ? '🎉 พิชิตเป้าหมายสำเร็จแล้ว!' : `ออมเพิ่มอีก ${formatTHB(leftAmt)} (ประมาณ ~${estMonths} เดือน)`}
+                                </p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="deleteGoal('${goal.id}')" title="ลบเป้าหมาย" class="text-stone-300 hover:text-rose-500 text-xs p-1 shrink-0">✕</button>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-semibold text-stone-700">${formatTHB(effectiveSaved)} <span class="font-normal text-stone-400">/ ${formatTHB(target)}</span></span>
+                            <span class="font-bold text-emerald-600">${pct}%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-white rounded-full overflow-hidden p-0.5">
+                            <div class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full progress-smooth" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function openGoalModal() {
+            document.getElementById('goal-title').value = '';
+            document.getElementById('goal-target').value = '';
+            document.getElementById('goal-baseline').value = '0';
+            openModal('goal-modal');
+        }
+
+        function selectGoalEmoji(emoji, btn) {
+            document.getElementById('goal-emoji').value = emoji;
+            document.querySelectorAll('.goal-emoji-btn').forEach(b => {
+                b.classList.remove('bg-emerald-100', 'border-emerald-500');
+                b.classList.add('bg-stone-100', 'border-transparent');
+            });
+            if (btn) {
+                btn.classList.remove('bg-stone-100', 'border-transparent');
+                btn.classList.add('bg-emerald-100', 'border-emerald-500');
+            }
+        }
+
+        function handleAddGoal(e) {
+            e.preventDefault();
+            const emoji = document.getElementById('goal-emoji').value || '🎯';
+            const title = document.getElementById('goal-title').value.trim();
+            const target = Math.max(100, Number(document.getElementById('goal-target').value) || 100);
+            const baselineSaved = Math.max(0, Number(document.getElementById('goal-baseline').value) || 0);
+            if (!title) return;
+
+            state.goals.push({
+                id: 'g_' + Date.now(),
+                emoji,
+                title,
+                target,
+                baselineSaved
+            });
+
+            saveState();
+            closeModal('goal-modal');
+            renderAll();
+            showToast(`🎯 สร้างเป้าหมาย "${title}" แล้ว`, 'success');
+            postPayloadWithNoCors(buildSyncPayload('update_goal'));
+        }
+
+        function deleteGoal(goalId) {
+            state.goals = state.goals.filter(g => g.id !== goalId);
+            saveState();
+            renderAll();
+            postPayloadWithNoCors(buildSyncPayload('update_goal'));
+        }
+
+        // ==================== ประวัติรายการเฉพาะเดือนที่เลือก ====================
+        function renderTransactions(rec) {
+            const list = document.getElementById('transactions-list');
+            const filterEl = document.getElementById('filter-pocket');
+            if (!list) return;
+            const filter = filterEl ? filterEl.value : 'all';
+            list.innerHTML = '';
+
+            const items = (rec.transactions || []).filter(tx => {
+                if (!tx) return false;
+                if (filter === 'all') return true;
+                if (tx.pocketKey === 'all') return true;
+                if (tx.type === 'transfer') return tx.fromPocket === filter || tx.toPocket === filter;
+                return tx.pocketKey === filter;
+            });
+
+            if (items.length === 0) {
+                list.innerHTML = `<p class="text-center text-xs text-stone-400 py-10 font-sarabun">ยังไม่มีรายการในเดือน${formatThaiMonth(rec.monthKey)}</p>`;
+                return;
+            }
+
+            items.forEach(tx => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between p-3 rounded-2xl bg-stone-50/85 hover:bg-stone-100/80 border border-stone-100 transition';
+
+                let badgeHtml = '';
+                let amountHtml = '';
+                const titleText = tx.title || tx.note || tx.category || 'รายการ';
+
+                if (tx.isSalaryReceipt) {
+                    badgeHtml = `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">💰 เงินเดือน 4 กระเป๋า</span>`;
+                    amountHtml = `<span class="text-sm font-bold text-emerald-600">+${formatTHB(tx.amount)}</span>`;
+                } else if (tx.type === 'deficit_cover') {
+                    badgeHtml = `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">⚖️ จัดการยอดติดลบ</span>`;
+                    amountHtml = tx.amount > 0
+                        ? `<span class="text-sm font-bold text-rose-600">-${formatTHB(tx.amount)}</span>`
+                        : `<span class="text-xs font-semibold text-emerald-600">เริ่มใหม่คลีน</span>`;
+                } else if (tx.type === 'expense') {
+                    const m = POCKET_META[tx.pocketKey] || POCKET_META.daily;
+                    badgeHtml = `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${m.badgeClass}">${m.icon} ${m.shortName}</span>`;
+                    amountHtml = `<span class="text-sm font-bold text-rose-600">-${formatTHB(tx.amount)}</span>`;
+                } else if (tx.type === 'income') {
+                    const m = POCKET_META[tx.pocketKey] || POCKET_META.daily;
+                    badgeHtml = `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${m.badgeClass}">${m.icon} ${m.shortName}</span>`;
+                    amountHtml = `<span class="text-sm font-bold text-emerald-600">+${formatTHB(tx.amount)}</span>`;
+                } else {
+                    const fromM = POCKET_META[tx.fromPocket] || POCKET_META.lifestyle;
+                    const toM = POCKET_META[tx.toPocket] || POCKET_META.savings;
+                    badgeHtml = `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">🔄 ${fromM.icon} → ${toM.icon}</span>`;
+                    amountHtml = `<span class="text-sm font-bold text-indigo-600">${formatTHB(tx.amount)}</span>`;
+                }
+
+                row.innerHTML = `
+                    <div class="min-w-0 pr-2">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-sm font-medium text-stone-800 truncate">${titleText}</span>
+                            ${badgeHtml}
+                        </div>
+                        <p class="text-[11px] text-stone-400 mt-0.5 font-sarabun">${tx.category ? tx.category + ' • ' : ''}${tx.date}${tx.note && tx.note !== titleText ? ' • ' + tx.note : ''}</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        ${amountHtml}
+                        <button type="button" onclick="deleteTransaction('${tx.id}')" title="ลบรายการ" class="text-stone-300 hover:text-rose-500 text-xs p-1">✕</button>
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function deleteTransaction(txId) {
+            const rec = ensureMonthRecord(state.selectedMonth);
+            const target = rec.transactions.find(t => t.id === txId);
+            if (!target) return;
+
+            if (target.isSalaryReceipt) {
+                rec.salaryReceived = false;
+            }
+            if (target.billId) {
+                const b = rec.bills.find(bill => bill.id === target.billId);
+                if (b) b.paid = false;
+            }
+
+            rec.transactions = rec.transactions.filter(t => t.id !== txId);
+            saveState();
+            renderAll();
+            showToast('↩️ ลบรายการเรียบร้อยแล้ว', 'info');
+            postPayloadWithNoCors(buildSyncPayload('delete_transaction', target));
+        }
+
+        // ==================== Modal บันทึกรายการ & ยืมข้ามกระเป๋า ====================
+        function openTransactionModal(type = 'expense', defaultPocket = 'daily') {
+            const rec = ensureMonthRecord(state.selectedMonth);
+            selectedTxPocket = POCKET_META[defaultPocket] ? defaultPocket : 'daily';
+            document.getElementById('tx-amount').value = '';
+            document.getElementById('tx-note').value = '';
+
+            const todayStr = new Date().toISOString().split('T')[0];
+            document.getElementById('tx-date').value = todayStr.startsWith(rec.monthKey) ? todayStr : `${rec.monthKey}-01`;
+
+            switchTxType(type);
+            openModal('transaction-modal');
+            setTimeout(() => {
+                const amtInput = document.getElementById('tx-amount');
+                if (amtInput) amtInput.focus();
+            }, 80);
+        }
+
+        function openTransferModal(fromPocket = 'lifestyle', toPocket = 'daily') {
+            openTransactionModal('transfer', fromPocket);
+            const toSelect = document.getElementById('tx-to-pocket');
+            if (toSelect) {
+                toSelect.value = fromPocket === toPocket ? 'savings' : toPocket;
+            }
+        }
+
+        function switchTxType(type) {
+            currentTxType = ['expense', 'income', 'transfer'].includes(type) ? type : 'expense';
+            const tabs = {
+                expense: document.getElementById('tab-tx-expense'),
+                income: document.getElementById('tab-tx-income'),
+                transfer: document.getElementById('tab-tx-transfer')
+            };
+
+            Object.keys(tabs).forEach(k => {
+                if (!tabs[k]) return;
+                if (k === currentTxType) {
+                    tabs[k].className = 'py-2 rounded-xl bg-white text-emerald-600 shadow-2xs transition';
+                } else {
+                    tabs[k].className = 'py-2 rounded-xl text-stone-500 hover:text-stone-800 transition';
+                }
+            });
+
+            const toGroup = document.getElementById('tx-to-group');
+            const catGroup = document.getElementById('tx-category-group');
+            const pocketLabel = document.getElementById('tx-pocket-label');
+
+            if (currentTxType === 'transfer') {
+                toGroup.classList.remove('hidden');
+                catGroup.classList.add('hidden');
+                pocketLabel.textContent = '1. ยืม/โอนออกจากกระเป๋าต้นทาง';
+            } else {
+                toGroup.classList.add('hidden');
+                catGroup.classList.remove('hidden');
+                pocketLabel.textContent = currentTxType === 'expense' ? '1. เลือกกระเป๋าที่ตัดเงิน' : '1. เลือกกระเป๋าที่รับเงินเพิ่ม';
+                renderTxCategories(currentTxType);
+            }
+
+            if (currentTxType === 'expense' && selectedTxPocket === 'savings' && state.savingsLocked) {
+                selectedTxPocket = 'daily';
+            }
+            renderTxPocketSelector();
+        }
+
+        function renderTxPocketSelector() {
+            const rec = ensureMonthRecord(state.selectedMonth);
+            const container = document.getElementById('tx-pocket-selector');
+            if (!container) return;
+            container.innerHTML = '';
+
+            ['savings', 'daily', 'fixed', 'lifestyle'].forEach(key => {
+                const m = POCKET_META[key];
+                const isLockedForOutflow = (key === 'savings' && state.savingsLocked && currentTxType !== 'income');
+                const isSelected = selectedTxPocket === key;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.disabled = isLockedForOutflow;
+                btn.onclick = () => {
+                    selectedTxPocket = key;
+                    renderTxPocketSelector();
+                };
+
+                btn.className = `p-2.5 rounded-2xl border text-left flex items-center justify-between transition ${
+                    isLockedForOutflow
+                        ? 'bg-stone-100 border-stone-200 opacity-50 cursor-not-allowed'
+                        : isSelected
+                            ? `${m.bgLight} ${m.borderClass} ring-2 ring-emerald-400/50`
+                            : 'bg-white border-stone-200 hover:bg-stone-50'
+                }`;
+
+                btn.innerHTML = `
+                    <span class="text-xs font-semibold text-stone-800">${m.icon} ${m.shortName}</span>
+                    <span class="text-[11px] font-bold ${m.textClass}">${isLockedForOutflow ? '🔒 ล็อก' : (rec.ratios[key] || 0) + '%'}</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function renderTxCategories(type) {
+            const container = document.getElementById('tx-categories');
+            if (!container) return;
+            container.innerHTML = '';
+            const cats = CATEGORIES[type] || CATEGORIES.expense;
+            selectedTxCategory = `${cats[0].emoji} ${cats[0].label}`;
+
+            cats.forEach((cat, idx) => {
+                const fullLabel = `${cat.emoji} ${cat.label}`;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `tx-cat-btn text-xs px-3 py-1.5 rounded-xl border transition ${
+                    idx === 0
+                        ? 'bg-emerald-50 border-emerald-400 text-emerald-700 font-semibold'
+                        : 'bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100'
+                }`;
+                btn.textContent = fullLabel;
+                btn.onclick = () => {
+                    selectedTxCategory = fullLabel;
+                    document.querySelectorAll('.tx-cat-btn').forEach(b => {
+                        b.className = 'tx-cat-btn text-xs px-3 py-1.5 rounded-xl border transition bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100';
+                    });
+                    btn.className = 'tx-cat-btn text-xs px-3 py-1.5 rounded-xl border transition bg-emerald-50 border-emerald-400 text-emerald-700 font-semibold';
+
+                    if (!(cat.defaultPocket === 'savings' && state.savingsLocked && type === 'expense')) {
+                        selectedTxPocket = cat.defaultPocket;
+                        renderTxPocketSelector();
+                    }
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function handleSaveTransaction(e) {
+            e.preventDefault();
+            try {
+                const rec = ensureMonthRecord(state.selectedMonth);
+                const amount = Number(document.getElementById('tx-amount').value);
+                const note = document.getElementById('tx-note').value.trim();
+                const dateVal = document.getElementById('tx-date').value || `${rec.monthKey}-01`;
+
+                if (!Number.isFinite(amount) || amount <= 0) {
+                    showToast('⚠️ กรุณาระบุจำนวนเงินมากกว่า 0', 'error');
+                    return;
+                }
+
+                let createdTx = null;
+
+                if (currentTxType === 'transfer') {
+                    const toPocket = document.getElementById('tx-to-pocket').value;
+                    if (selectedTxPocket === toPocket) {
+                        showToast('⚠️ กรุณาเลือกกระเป๋าต้นทางและปลายทางให้ต่างกัน', 'error');
+                        return;
+                    }
+                    if (selectedTxPocket === 'savings' && state.savingsLocked) {
+                        showToast('🔒 กระเป๋าเงินออม (20%) ถูกล็อกอยู่ กรุณาปลดล็อกก่อนโอนออก', 'error');
+                        return;
+                    }
+
+                    createdTx = {
+                        id: `tx_${rec.monthKey}_${Date.now()}`,
+                        type: 'transfer',
+                        pocketKey: toPocket,
+                        fromPocket: selectedTxPocket,
+                        toPocket,
+                        category: '🔄 ยืมข้ามกระเป๋า',
+                        title: note || `ยืมงบ ${POCKET_META[selectedTxPocket].shortName} → ${POCKET_META[toPocket].shortName}`,
+                        note: `โอนย้ายงบภายในเดือน ${rec.monthKey}`,
+                        amount,
+                        date: dateVal
+                    };
+                    rec.transactions.unshift(createdTx);
+                    showToast(`🔄 ยืมข้ามกระเป๋า ${formatTHB(amount)} เรียบร้อยแล้ว`, 'success');
+                } else {
+                    if (currentTxType === 'expense' && selectedTxPocket === 'savings' && state.savingsLocked) {
+                        showToast('🔒 กระเป๋าเงินออม (20%) ถูกล็อกอยู่ ไม่สามารถตัดรายจ่ายทั่วไปได้', 'error');
+                        return;
+                    }
+
+                    createdTx = {
+                        id: `tx_${rec.monthKey}_${Date.now()}`,
+                        type: currentTxType,
+                        pocketKey: selectedTxPocket,
+                        category: selectedTxCategory,
+                        title: note || selectedTxCategory,
+                        note: note || '',
+                        amount,
+                        date: dateVal
+                    };
+                    rec.transactions.unshift(createdTx);
+                    showToast(
+                        currentTxType === 'expense'
+                            ? `💸 บันทึกรายจ่าย ${formatTHB(amount)} แล้ว`
+                            : `💰 บันทึกรายรับเสริม ${formatTHB(amount)} แล้ว`,
+                        'success'
+                    );
+                }
+
+                saveState();
+                closeModal('transaction-modal');
+                renderAll();
+                postPayloadWithNoCors(buildSyncPayload(currentTxType === 'transfer' ? 'pocket_transfer' : 'add_transaction', createdTx));
+            } catch (err) {
+                showToast('⚠️ บันทึกรายการไม่สำเร็จ', 'error');
+            }
+        }
+
+        // ==================== Modal ตั้งค่าเงินเดือน & สัดส่วนของเดือนที่เลือก ====================
+        function openSplitModal() {
+            const rec = ensureMonthRecord(state.selectedMonth);
+            document.getElementById('split-modal-month-label').textContent = formatThaiMonth(rec.monthKey);
+            document.getElementById('input-salary').value = rec.salaryAmount;
+            document.getElementById('slider-savings').value = rec.ratios.savings;
+            document.getElementById('slider-daily').value = rec.ratios.daily;
+            document.getElementById('slider-fixed').value = rec.ratios.fixed;
+            document.getElementById('slider-lifestyle').value = rec.ratios.lifestyle;
+            document.getElementById('split-mark-received').checked = true;
+            updateSplitPreview();
+            openModal('split-modal');
+        }
+
+        function applyPresetRatio(s, d, f, l) {
+            document.getElementById('slider-savings').value = s;
+            document.getElementById('slider-daily').value = d;
+            document.getElementById('slider-fixed').value = f;
+            document.getElementById('slider-lifestyle').value = l;
+            updateSplitPreview();
+        }
+
+        function updateSplitPreview() {
+            const salary = Math.max(0, Number(document.getElementById('input-salary').value) || 0);
+            const s = Number(document.getElementById('slider-savings').value) || 0;
+            const d = Number(document.getElementById('slider-daily').value) || 0;
+            const f = Number(document.getElementById('slider-fixed').value) || 0;
+            const l = Number(document.getElementById('slider-lifestyle').value) || 0;
+            const total = s + d + f + l;
+
+            document.getElementById('prev-pct-savings').textContent = s;
+            document.getElementById('prev-pct-daily').textContent = d;
+            document.getElementById('prev-pct-fixed').textContent = f;
+            document.getElementById('prev-pct-lifestyle').textContent = l;
+
+            document.getElementById('prev-amt-savings').textContent = formatTHB((salary * s) / 100);
+            document.getElementById('prev-amt-daily').textContent = formatTHB((salary * d) / 100);
+            document.getElementById('prev-amt-fixed').textContent = formatTHB((salary * f) / 100);
+            document.getElementById('prev-amt-lifestyle').textContent = formatTHB((salary * l) / 100);
+
+            const badge = document.getElementById('total-pct-badge');
+            const saveBtn = document.getElementById('btn-save-split');
+            badge.textContent = `${total}%`;
+
+            if (total === 100) {
+                badge.className = 'font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                saveBtn.disabled = false;
+                saveBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                badge.className = 'font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
+                saveBtn.disabled = true;
+                saveBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        function handleSaveSplit(e) {
+            e.preventDefault();
+            const s = Number(document.getElementById('slider-savings').value) || 0;
+            const d = Number(document.getElementById('slider-daily').value) || 0;
+            const f = Number(document.getElementById('slider-fixed').value) || 0;
+            const l = Number(document.getElementById('slider-lifestyle').value) || 0;
+            if (s + d + f + l !== 100) return;
+
+            const rec = ensureMonthRecord(state.selectedMonth);
+            const newSalary = Math.max(0, Number(document.getElementById('input-salary').value) || 0);
+            const markReceived = Boolean(document.getElementById('split-mark-received').checked);
+
+            rec.salaryAmount = newSalary;
+            rec.ratios = { savings: s, daily: d, fixed: f, lifestyle: l };
+
+            let salaryTx = null;
+            if (markReceived) {
+                rec.salaryReceived = true;
+                rec.transactions = rec.transactions.filter(t => !t.isSalaryReceipt);
+                const todayStr = new Date().toISOString().split('T')[0];
+                const txDate = todayStr.startsWith(rec.monthKey) ? todayStr : `${rec.monthKey}-01`;
+                salaryTx = {
+                    id: `tx_sal_${rec.monthKey}_${Date.now()}`,
+                    type: 'income',
+                    pocketKey: 'all',
+                    category: 'เงินเดือน',
+                    title: 'รับเงินเดือนเข้า 4 กระเป๋า',
+                    amount: newSalary,
+                    date: txDate,
+                    note: `แบ่งตามสูตร ${s}/${d}/${f}/${l}`,
+                    isSalaryReceipt: true
+                };
+                rec.transactions.unshift(salaryTx);
+            }
+
+            saveState();
+            closeModal('split-modal');
+            renderAll();
+            showToast('✨ อัปเดตเงินเดือนและสัดส่วนของเดือนนี้แล้ว', 'success');
+            postPayloadWithNoCors(buildSyncPayload(markReceived ? 'receive_salary' : 'update_ratios', salaryTx));
+        }
+
+        // ==================== ทบยอดเงินเหลือสิ้นเดือนเข้ากระเป๋าออม (Month-End Rollover) ====================
+        function openRolloverModal() {
+            const rec = ensureMonthRecord(state.selectedMonth);
+            if (!rec.salaryReceived) {
+                showToast('💡 กรุณากดรับเงินเดือนของเดือนนี้ก่อนทำรายการทบยอดเงินเหลือ', 'info');
+                return;
+            }
+            const stats = calculateMonthPocketStats(state.selectedMonth);
+            const dailyLeft = Math.max(0, stats.daily.remaining);
+            const fixedLeft = Math.max(0, stats.fixed.remaining);
+            const lifestyleLeft = Math.max(0, stats.lifestyle.remaining);
+
+            document.getElementById('rollover-daily-amt').textContent = formatTHB(dailyLeft);
+            document.getElementById('rollover-fixed-amt').textContent = formatTHB(fixedLeft);
+            document.getElementById('rollover-lifestyle-amt').textContent = formatTHB(lifestyleLeft);
+            document.getElementById('rollover-total-amt').textContent = formatTHB(dailyLeft + fixedLeft + lifestyleLeft);
+            openModal('rollover-modal');
+        }
+
+        function confirmRollover() {
+            const rec = ensureMonthRecord(state.selectedMonth);
+            const stats = calculateMonthPocketStats(state.selectedMonth);
+            const dailyLeft = Math.max(0, stats.daily.remaining);
+            const fixedLeft = Math.max(0, stats.fixed.remaining);
+            const lifestyleLeft = Math.max(0, stats.lifestyle.remaining);
+            const totalSweep = dailyLeft + fixedLeft + lifestyleLeft;
+
+            const todayStr = new Date().toISOString().split('T')[0];
+            const txDate = todayStr.startsWith(rec.monthKey) ? todayStr : `${rec.monthKey}-28`;
+
+            if (totalSweep <= 0) {
+                closeModal('rollover-modal');
+                showToast('💡 ยังไม่มียอดเงินเหลือที่เป็นบวกในกระเป๋าใช้จ่าย 3 ใบให้ทบ', 'info');
+                return;
+            }
+
+            if (dailyLeft > 0) {
+                rec.transactions.unshift({
+                    id: `tx_ro_d_${Date.now()}`,
+                    type: 'transfer',
+                    pocketKey: 'savings',
+                    fromPocket: 'daily',
+                    toPocket: 'savings',
+                    category: '🐷 ทบยอดเงินเหลือสิ้นเดือน',
+                    title: 'ทบยอดเงินเหลือจำเป็นรายวัน (40%) เข้าออม',
+                    amount: dailyLeft,
+                    date: txDate
+                });
+            }
+            if (fixedLeft > 0) {
+                rec.transactions.unshift({
+                    id: `tx_ro_f_${Date.now() + 1}`,
+                    type: 'transfer',
+                    pocketKey: 'savings',
+                    fromPocket: 'fixed',
+                    toPocket: 'savings',
+                    category: '🐷 ทบยอดเงินเหลือสิ้นเดือน',
+                    title: 'ทบยอดเงินเหลือภาระคงที่ (30%) เข้าออม',
+                    amount: fixedLeft,
+                    date: txDate
+                });
+            }
+            if (lifestyleLeft > 0) {
+                rec.transactions.unshift({
+                    id: `tx_ro_l_${Date.now() + 2}`,
+                    type: 'transfer',
+                    pocketKey: 'savings',
+                    fromPocket: 'lifestyle',
+                    toPocket: 'savings',
+                    category: '🐷 ทบยอดเงินเหลือสิ้นเดือน',
+                    title: 'ทบยอดเงินเหลือรางวัลชีวิต (10%) เข้าออม',
+                    amount: lifestyleLeft,
+                    date: txDate
+                });
+            }
+
+            rec.rolloverDone = true;
+            saveState();
+            closeModal('rollover-modal');
+            renderAll();
+            showToast(`🐷 ทบยอดเงินเหลือ ${formatTHB(totalSweep)} เข้ากระเป๋าออมสะสมแล้ว!`, 'success');
+            postPayloadWithNoCors(buildSyncPayload('month_rollover', {
+                id: `ro_${rec.monthKey}_${Date.now()}`,
+                type: 'rollover',
+                pocketKey: 'savings',
+                category: '🐷 ทบยอดเงินเหลือสิ้นเดือน',
+                title: `ทบยอดเงินเหลือสิ้นเดือน ${rec.monthKey} เข้ากระเป๋าออม`,
+                amount: totalSweep,
+                date: txDate
+            }));
+        }
+
+        // ==================== กราฟแท่ง Canvas (Plan vs. Actual รายเดือน) ====================
+        function renderChart(stats) {
+            try {
+                const canvas = document.getElementById('budgetChart');
+                if (!canvas || typeof canvas.getContext !== 'function') return;
+
+                const parent = canvas.parentElement;
+                const cssWidth = parent ? Math.max(240, parent.clientWidth) : 360;
+                const cssHeight = 235;
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+                canvas.width = Math.floor(cssWidth * dpr);
+                canvas.height = Math.floor(cssHeight * dpr);
+
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.clearRect(0, 0, cssWidth, cssHeight);
+
+                const keys = ['savings', 'daily', 'fixed', 'lifestyle'];
+                const labels = ['ออม', 'รายวัน', 'คงที่', 'รางวัล'];
+                const planned = keys.map(k => Math.max(0, Number(stats[k].totalBudget) || 0));
+                const actual = keys.map(k => {
+                    if (k === 'savings') return Math.max(0, Number(stats.savings.remaining) || 0);
+                    return Math.max(0, Number(stats[k].spent) || 0);
+                });
+
+                const maxVal = Math.max(100, ...planned, ...actual);
+                const padTop = 26;
+                const padBottom = 38;
+                const padLeft = 12;
+                const padRight = 12;
+                const chartW = Math.max(60, cssWidth - padLeft - padRight);
+                const chartH = Math.max(60, cssHeight - padTop - padBottom);
+                const groupW = chartW / keys.length;
+
+                ctx.strokeStyle = '#E7E5E4';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(padLeft, padTop + chartH);
+                ctx.lineTo(padLeft + chartW, padTop + chartH);
+                ctx.stroke();
+
+                keys.forEach((k, i) => {
+                    const meta = POCKET_META[k];
+                    const xCenter = padLeft + groupW * i + groupW / 2;
+                    const barW = Math.min(20, Math.max(10, groupW * 0.26));
+                    const gapW = 4;
+
+                    const pVal = planned[i];
+                    const aVal = actual[i];
+                    const pH = (pVal / maxVal) * chartH;
+                    const aH = (aVal / maxVal) * chartH;
+
+                    const pX = xCenter - barW - gapW / 2;
+                    const pY = padTop + chartH - pH;
+                    ctx.fillStyle = '#E7E5E4';
+                    ctx.beginPath();
+                    ctx.roundRect ? ctx.roundRect(pX, pY, barW, pH, [6, 6, 0, 0]) : ctx.rect(pX, pY, barW, pH);
+                    ctx.fill();
+
+                    const aX = xCenter + gapW / 2;
+                    const aY = padTop + chartH - aH;
+                    ctx.fillStyle = meta.chartColor;
+                    ctx.beginPath();
+                    ctx.roundRect ? ctx.roundRect(aX, aY, barW, aH, [6, 6, 0, 0]) : ctx.rect(aX, aY, barW, aH);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#57534E';
+                    ctx.font = '500 11px Prompt, Sarabun, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(labels[i], xCenter, padTop + chartH + 16);
+
+                    ctx.fillStyle = '#78716C';
+                    ctx.font = '400 10px Sarabun, Prompt, sans-serif';
+                    ctx.fillText(formatTHB(aVal), xCenter, padTop + chartH + 29);
+                });
+
+                ctx.font = '500 10px Prompt, Sarabun, sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#D6D3D1';
+                ctx.fillRect(padLeft, 6, 10, 10);
+                ctx.fillStyle = '#78716C';
+                ctx.fillText('งบเดือนนี้', padLeft + 14, 15);
+
+                ctx.fillStyle = '#10B981';
+                ctx.fillRect(padLeft + 74, 6, 10, 10);
+                ctx.fillStyle = '#78716C';
+                ctx.fillText('ออมได้ / ใช้จริง', padLeft + 88, 15);
+            } catch (err) {
+                console.warn('renderChart safe fallback:', err);
+            }
+        }
+
+        // ==================== Export CSV & Reset ====================
+        function exportCSV() {
+            try {
+                const rec = ensureMonthRecord(state.selectedMonth);
+                const headers = ['เดือน', 'วันที่', 'ประเภท', 'กระเป๋า', 'หมวดหมู่', 'รายการ', 'จำนวนเงิน'];
+                const rows = (rec.transactions || []).map(tx => {
+                    const pocketLabel = tx.pocketKey === 'all'
+                        ? 'ทั้ง 4 กระเป๋า'
+                        : tx.type === 'transfer'
+                            ? `${(POCKET_META[tx.fromPocket] || POCKET_META.lifestyle).shortName} -> ${(POCKET_META[tx.toPocket] || POCKET_META.savings).shortName}`
+                            : (POCKET_META[tx.pocketKey] || POCKET_META.daily).shortName;
+                    return [
+                        rec.monthKey,
+                        tx.date || '',
+                        tx.type || '',
+                        pocketLabel,
+                        tx.category || '',
+                        `"${String(tx.title || tx.note || '').replace(/"/g, '""')}"`,
+                        Number(tx.amount) || 0
+                    ].join(',');
+                });
+
+                const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `pocket_money_${rec.monthKey}.csv`;
+                link.click();
+                URL.revokeObjectURL(url);
+                showToast(`📥 ส่งออกไฟล์ CSV เดือน ${rec.monthKey} เรียบร้อยแล้ว`, 'success');
+            } catch (err) {
+                showToast('⚠️ ไม่สามารถส่งออก CSV ได้', 'error');
+            }
+        }
+
+        function openResetModal() {
+            openModal('reset-modal');
+        }
+
+        function confirmReset() {
+            const savedCfg = Object.assign({}, state.sheetsConfig);
+            state = getDefaultState();
+            state.sheetsConfig = savedCfg;
+            saveState();
+            closeModal('reset-modal');
+            renderAll();
+            showToast('🔄 รีเซ็ตข้อมูลกลับเป็นค่าเริ่มต้น (19,500 บาท) แล้ว', 'info');
+            postPayloadWithNoCors(buildSyncPayload('manual_sync'));
+        }
+
+        // ==================== Modal & Toast Helpers ====================
+        function openModal(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function showToast(message, type = 'success') {
+            try {
+                const container = document.getElementById('toast-container');
+                if (!container) return;
+                const toast = document.createElement('div');
+                const palette = {
+                    success: 'bg-emerald-600 text-white',
+                    error: 'bg-rose-600 text-white',
+                    info: 'bg-stone-800 text-white'
+                };
+                toast.className = `${palette[type] || palette.info} px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-medium pointer-events-auto transition-all duration-300`;
+                toast.textContent = message;
+                container.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.classList.add('opacity-0', '-translate-y-2');
+                    setTimeout(() => {
+                        if (toast.parentNode) toast.parentNode.removeChild(toast);
+                    }, 300);
+                }, 3200);
+            } catch (e) {}
+        }
+
+        // ==================== Render หน้าจอหลักทั้งหมด ====================
+        function renderAll() {
+            try {
+                const rec = ensureMonthRecord(state.selectedMonth);
+                const stats = calculateMonthPocketStats(state.selectedMonth);
+                const cumulativeSavings = calculateCumulativeSavings();
+
+                renderHeaderAndBanners(rec, stats);
+                renderPockets(rec, stats, cumulativeSavings);
+                renderBills(rec);
+                renderGoals(rec, stats, cumulativeSavings);
+                renderTransactions(rec);
+                renderChart(stats);
+                renderSheetsUI();
+            } catch (err) {
+                console.error('renderAll safe error:', err);
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            try {
+                renderChart(calculateMonthPocketStats(state.selectedMonth));
+            } catch (e) {}
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            try {
+                const quoteEl = document.getElementById('encouragement-text');
+                if (quoteEl) {
+                    quoteEl.textContent = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
+                }
+                const codeBox = document.getElementById('apps-script-code-box');
+                if (codeBox) {
+                    codeBox.textContent = GOOGLE_APPS_SCRIPT_CODE;
+                }
+                renderAll();
+
+                if (state.syncQueue && state.syncQueue.some(q => q.status === 'failed' || q.status === 'pending')) {
+                    retryQueuedSyncs();
+                }
+            } catch (err) {
+                console.error('DOMContentLoaded error:', err);
+            }
+        });
+    </script>
+</body>
+</html>
